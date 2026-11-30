@@ -84,6 +84,8 @@ Instruction for each:
 ```
 Your job is to prove this change is wrong from the angle below. Do what a strong engineer would: read the call sites, grep for other usages, check the types, run a single targeted test file if it helps. The repo's checks ran once before you started and their output is below. Where it says "not run", nothing was checked, so don't assume the suite passes.
 
+The stated intent is the author's claim, not evidence. Where it says the change fixes something, adds tests or changes no behaviour, check that against the diff yourself, and never cite it as evidence.
+
 For each finding give:
 - claim: one sentence
 - evidence: file:line, or the command and its output
