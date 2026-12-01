@@ -58,7 +58,7 @@ Lookback: from 00:00 local on the previous workday until now. On Monday that is 
 2. Collect what is on {{name}}'s plate today:
    - Jira: `assignee = currentUser() AND statusCategory != Done AND project IN ({{jira_projects}}) ORDER BY priority DESC, updated DESC`
    - GitHub: {{name}}'s open PRs and their state (changes requested, approved and unmerged, failing checks, waiting on review), and open review requests to {{github_user}}.
-   - Slack: commitments {{name}} made in the lookback that aren't visibly done, e.g. "I'll check", "I'll confirm", "will follow up", "let me look". Check later messages, PRs and tickets before listing one as open.
+   - Slack: commitments {{name}} made in the lookback that aren't visibly done, e.g. "I'll check", "I'll confirm", "will follow up", "let me look", and the Today items of their last standup update. Check later messages, PRs and tickets before listing one as open.
 3. Collect who could use help, max 3, only from {{team}} or {{help_channels}}:
    - Teammates' PRs waiting on review for more than one workday
    - Questions in help channels with no answer after 4 hours
