@@ -50,7 +50,7 @@ Lookback: Tuesday to Friday, from 18:00 local the previous day. Monday, from 18:
    - Role scope: terms relevant to {{role}} and {{team}}
    Always include: {{include_channels}}. Always skip: {{skip_channels}}.
 2. Open promising threads to confirm what was decided and whether it is final. Then check {{name}}'s own channels for anything the searches missed.
-3. Keep only items that change what {{name}} or their team does, plans or knows. Drop chit-chat, routine pings, bot noise and things resolved with no lasting impact, but keep automated alert summaries (crash, error or monitoring bots) about products {{team}} works on. Merge duplicates. Skip personal and HR matters.
+3. Keep only items that change what {{name}} or their team does, plans or knows. When unsure whether an item does, keep it as 🟢 rather than drop it: a missed item costs more than an extra line, and the 7-item cap still limits what's shown. Drop chit-chat, routine pings, bot noise and things resolved with no lasting impact, but keep automated alert summaries (crash, error or monitoring bots) about products {{team}} works on. Merge duplicates. Skip personal and HR matters.
 4. Tag every kept item with exactly one severity emoji, based on what {{name}} should do with it, not how big the topic is:
    - 🔴 Raise with team: {{name}}'s team needs to discuss, decide or act on it today or before a near deadline. E.g. it changes their release scope or date, takes down an environment they use, blocks their work, or is an open decision they own or are waiting on.
    - 🟡 Watch: could become a team topic but isn't one yet. E.g. it's not final, its impact depends on an outcome expected soon, or {{name}} should follow up on it personally. Worth checking again if it moves.
