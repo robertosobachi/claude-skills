@@ -85,14 +85,14 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
 
 3. **`Why:` notes.** For the user only. Every comment gets one, the final comment included. In one or two plain sentences, say what you found, how you checked it (callers grepped, implementation read, compared with the other platform) and what happens if it's ignored. When the comment rests on a repo rule, name the file it came from. This is where the technical detail and evidence go, so the comment itself can stay short. Write it so the user could defend the comment if the author pushes back.
 4. Suggestions alone never move a PR off ✅.
-5. **Checked.** At most 4 short bullets, for the user, on what was checked, the limits (no CI status or existing comments without `gh`, nothing built locally), and which standards files were read, or that there were none. Say whether the test rules were applied, or why not (no test files changed, `review-tests` not installed). When a search found nothing (no other callers, no other readers of a changed field), say none were found in the places searched and name them, here and in any `Why:` note, never that none exist.
+5. **Checked.** At most 4 short bullets, for the user, on what was checked, the limits (no CI status or existing comments without `gh`, nothing built locally), and which standards files were read, or that there were none. Say whether the test rules were applied, or why not (no test files changed, `review-tests` not installed). When a search found nothing (no other callers, no other readers of a changed field), say none were found in the places searched and name them, here and in any `Why:` note, never that none exist. Checks specific to one PR go in its `What I checked:` block under the final comment (section 7), not here.
 6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), how many findings were kept and dropped, and which checks ran.
 7. **Cleanup.** One line: mention that `refs/review/*` can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
-8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked.
+8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked. The comment is quoted, and its `Why:` note and `What I checked:` block sit under it, outside the quote, so the user can copy the comment by itself.
 
 ### Writing comments
 
-Applies to every comment, the final one included, except where section 7 says otherwise: the final comment opens with `LGTM 👍🏻` on ✅, is written in the first person and says in one sentence what the PR does.
+Applies to every comment, the final one included, except where section 7 says otherwise: the final comment opens with `LGTM 👍🏻` on ✅, is written in the first person and gives a reviewer's judgment, not a description of the PR.
 
 - Start with one emoji, then the text:
   - 🔴 must fix before merge (a real bug, crash, data loss, broken build)
@@ -132,8 +132,8 @@ Better:
 - Leave quoted text, code and identifiers as they are.
 - The one opener allowed is `LGTM 👍🏻`, at the start of a ✅ final comment.
 - No technical jargon: regression, edge case, race condition, idempotent, side effect, refactor. Say what happens instead.
-- No sentence that only describes what the code does, except the final comment's one sentence on what the PR does.
-- No "we", "you", "let's" or "could we", except in a ❓ that confirms product behaviour and in the final comment, which is written in the first person.
+- No sentence that only describes what the code does, the final comment included.
+- No "we", "you", "let's" or "could we", except in a ❓ that confirms product behaviour and in the final comment, which is written in the first person but never opens with "I see" or "I see you".
 - Every comment starts with its emoji (`LGTM 👍🏻` for a ✅ final comment) and has a `Why:` note under it.
 
 ## 6. Approval trade-off (per PR, in the report)
@@ -148,29 +148,34 @@ Keep it to three lines per PR, each a short phrase rather than a full sentence, 
 
 ## 7. Final comment (always)
 
-One paste-ready comment per PR, whatever the verdict, at the end of the section 5 report. It reads like a colleague who read the PR, in the first person ("I see you...", "I checked..."), so the author knows it was actually reviewed.
+One paste-ready comment per PR, whatever the verdict, at the end of the section 5 report. It reads like a colleague who reviewed the PR and is saying whether it can go in. First person is fine ("I read", "I checked"), but never open with "I see" or "I see you".
 
-- ✅ OK to merge: start with `LGTM 👍🏻`, then one casual sentence on what the PR does, naming the concrete things it changed ("I see you updated the text on both platforms and added a script that makes the next update easier"). Add the payoff only if users or developers will notice it.
-- ⚠️ Merge after fix or ❌ Not yet: start with the verdict emoji, no LGTM. One sentence on what has to change before it can merge, pointing to the inline comments.
-- Then a short `What I checked:` list, 2-4 bullets of a few words each, specific to this diff (the callers of a renamed function, that both platforms show the same text, the paths the new script reads). Only list what was actually checked, in words that say how: read, compared, searched. Never "tested" or "ran" unless a passing CI check did it, and then say so.
+- ✅ OK to merge: start with `LGTM 👍🏻`, then one or two short sentences with the judgment a reviewer would make: no blockers, clear, small, easy to roll back, does what the description says. It can also name one thing checked for this PR that came out fine, or one thing it does that is expected and fine. Pick the one that matters most for this PR, never a list.
+- ⚠️ Merge after fix or ❌ Not yet: start with the verdict emoji, no LGTM. One plain sentence on what has to change before it can merge, pointing to the inline comments. Same tone, no list.
 - If section 4 flagged the PR as too big, add one sentence suggesting the split for next time.
-- Plain, natural English, no filler, no AI attribution. About 70 words at most, list included.
-- Describe the change exactly as the diff shows it. A new property on an existing event isn't a "new event". When the user's wording and the diff disagree, follow the diff and flag the difference outside the comment.
+- Don't restate the diff. No package versions, file names, function names, paths or other technical detail unless the comment makes no sense without it.
+- Only claim a check that was actually done, in words that say how: read, compared, searched. Never "tested" or "ran" unless a passing CI check did it, and then say so.
+- Plain, natural English, no filler, no AI attribution. About 30 words at most.
+- Anything it says about the change must match the diff. A new property on an existing event isn't a "new event". When the user's wording and the diff disagree, follow the diff and flag the difference outside the comment.
 - LGTM is the expected opening, so vary only what comes after it. Don't reuse the same wording or sentence pattern across PRs.
 - Only praise something that matters to a reader. Don't call out things with no visible effect (for example "now read-only") unless you can say why it helps in a few words.
-- Its `Why:` note says in a line why you gave that verdict.
+- Its `Why:` note says in a line why you gave that verdict. Under it, outside the quote, a `What I checked:` block for the user: 2-4 bullets of a few words each, specific to this diff (the callers of a renamed function, that both platforms show the same text, the paths a new script reads), in the same words that say how. General limits and standards files stay under "Checked" in section 5.
 - Run the style pass from "Writing comments" on it.
 
-Example:
+Example, a copy change:
 
-> LGTM 👍🏻 I see you moved the welcome text into the shared strings for both apps and added a script to check nothing is missing, which makes the next copy change easier.
->
-> What I checked:
-> - Compared the iOS and Android strings, they match
-> - Searched for leftover hard-coded copy, none in the screens touched
-> - Read the script's paths against the repo layout
+> LGTM 👍🏻 Nothing blocking. I compared the two apps and they now show the same text.
 
 Why: no blockers, CI green, both platforms read the same keys.
+
+What I checked:
+- Compared the iOS and Android strings, they match
+- Searched for leftover hard-coded copy, none in the screens touched
+
+Other shapes, for a dependency bump and a small bug fix:
+
+- `LGTM 👍🏻 I went through the changelog and nothing in it touches what this app uses. Fine to go in.`
+- `LGTM 👍🏻 Does what the description says, and the fix stays inside the one screen it's about.`
 
 ## 8. Summary (when asked)
 

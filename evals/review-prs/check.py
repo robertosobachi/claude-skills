@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script checks S1-S12 from checklist.md on one saved review-prs report.
+"""Script checks S1-S13 from checklist.md on one saved review-prs report.
 
 Usage: check.py <report.md>
 Prints one line per check and exits 1 if any check fails.
@@ -18,31 +18,17 @@ BANNED = (
 )
 PRONOUNS = re.compile(r"\b(we|you|let's)\b", re.IGNORECASE)
 MAX_WORDS = 35
-MAX_FINAL_WORDS = 80
 CHECKED = "What I checked:"
 RUN_CLAIM = re.compile(r"\b(tested|ran)\b", re.IGNORECASE)
+I_SEE = re.compile(r"^\W*(LGTM\W*)?I see\b", re.IGNORECASE)
+BULLET = re.compile(r"\s*[-*] ")
 
 
 def is_final(c):
     """Loose on purpose: a near-miss opener ("✅ LGTM", "LGTM 👍") still counts as
-    the final comment here, so only S2 and S6 fail for it, not S4, S5 and S10 too."""
+    the final comment here, so only S2 and S6 fail for it, not S5, S10 and S11 too."""
     text = c["text"].lstrip("✅ ").lstrip()
     return text.startswith("LGTM") or text.startswith(("⚠", "❌"))
-
-
-def checked_bullets(c):
-    """Bullets after the `What I checked:` line, or None if there's no such line."""
-    lines = c["lines"]
-    for i, line in enumerate(lines):
-        if CHECKED in line:
-            n = 0
-            for rest in lines[i + 1:]:
-                if re.match(r"\s*[-*] ", rest):
-                    n += 1
-                elif rest.strip() and n:
-                    break
-            return n
-    return None
 
 
 def strip_code(text):
@@ -100,7 +86,7 @@ def check(report):
     add("S3 why", not bad, "; ".join(bad))
 
     bad = [f"{len(c['text'].split())}w: {short(c)}" for c in comments
-           if len(c["text"].split()) > (MAX_FINAL_WORDS if is_final(c) else MAX_WORDS)]
+           if len(c["text"].split()) > MAX_WORDS]
     add("S4 length", not bad, "; ".join(bad))
 
     finals = sum(1 for c in comments if is_final(c))
@@ -130,16 +116,19 @@ def check(report):
     add("S10 pronouns", not bad, "; ".join(bad))
 
     finals = [c for c in comments if is_final(c)]
-    bad = []
-    for c in finals:
-        n = checked_bullets(c)
-        if n is None or not 2 <= n <= 4:
-            bad.append(f"{'no list' if n is None else f'{n} bullets'}: {short(c)}")
-    add("S11 checked list", bool(finals) and not bad, "; ".join(bad))
+    bad = [f"list in comment: {short(c)}" for c in finals
+           if any(BULLET.match(l) or CHECKED in l for l in c["lines"])]
+    blocks = sum(1 for l in outside if CHECKED in l)
+    if blocks < len(finals):
+        bad.append(f"{blocks} `{CHECKED}` block(s) outside quotes for {len(finals)} final comment(s)")
+    add("S11 checked block", bool(finals) and not bad, "; ".join(bad))
 
     bad = [short(c) for c in finals
            if RUN_CLAIM.search(strip_code(c["text"])) and "CI" not in c["text"]]
     add("S12 no run claims", not bad, "; ".join(bad))
+
+    bad = [short(c) for c in finals if I_SEE.match(c["text"])]
+    add("S13 no I see", not bad, "; ".join(bad))
 
     return results
 
