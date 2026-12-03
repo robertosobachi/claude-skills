@@ -67,7 +67,7 @@ Every skill needs Claude Code, git and bash. These need more:
 
 | Skill | Needs |
 |---|---|
-| `adversarial-review` | Subagents, 5 per review (four reviewers and a judge) |
+| `adversarial-review` | Subagents, 5 per review (four reviewers and a judge), up to 13 with repeated runs per angle |
 | `annotate-pr` | `gh` if it works, otherwise git alone |
 | `answer-review` | `gh`, or pasted `gh` output. For docs, a wiki connector or pasted text |
 | `next-pr` | Subagents |

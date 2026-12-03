@@ -1,7 +1,7 @@
 ---
 name: adversarial-review
 description: Adversarial pre-ship review of a PR, branch or file against its base. Four fresh-context reviewers try to prove the change wrong, then a fresh judge keeps only the findings the code backs up. Defaults to the current branch, uncommitted work included. Read-only, never edits, commits, pushes or comments. Use when the user runs /adversarial-review [PR, branch or path] [base].
-argument-hint: "[PR number | branch | path] [base branch]"
+argument-hint: "[PR number | branch | path] [base branch] [runs=N | correctness=N contracts=N behaviour=N tests=N]"
 ---
 
 # Adversarial review
@@ -32,6 +32,7 @@ Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
   ```
 - **Branch:** review `<base>...<branch>`.
 - **Path:** review `git diff <base> -- <path>`, working tree included.
+- **Runs:** how many independent reviewers each angle in step 3 gets. `runs=N` sets all four angles; `correctness=N contracts=N behaviour=N tests=N` sets them one by one, and an angle left out keeps 1. Each value is 0 to 3, and at least one angle must be above 0. 0 skips the angle. With no setting, every angle gets 1 run. Same prompt, fresh context: separate runs miss different things, so more runs catch more, at one subagent per run.
 
 Collect:
 
@@ -40,7 +41,7 @@ Collect:
 - The stated intent: the PR title and body, or the ticket text if the user gave one. If there's neither, say so to reviewer 3 instead of inventing one.
 - The history of the touched files: `git log --oneline --since=1.year <base> -- <touched files>`, for earlier reverts, fixes and decisions in the same area.
 
-If the diff is under ~50 lines, say once that a single pass would do (one reviewer with all four angles, then the judge) and ask whether to run the full panel anyway.
+If the diff is under ~50 lines, say once that a single pass would do (one reviewer with all four angles, then the judge) and ask whether to run the full panel anyway. A single pass with runs set means that many reviewers, each with all four angles, using the highest value given.
 
 ## 2. Run the checks once
 
@@ -57,7 +58,7 @@ Run them here, not in the reviewers: four parallel runs collide on build caches,
 
 ## 3. Reviewers
 
-Spawn 4 general-purpose subagents in one message, each with fresh context. Use the session's model or lower, and follow any model policy in the user's `CLAUDE.md`. Reviewers make judgment calls: don't move them to the smallest model tier to save cost.
+Spawn one general-purpose subagent per run in one message, each with fresh context: 4 with the default runs, one per angle. Use the session's model or lower, and follow any model policy in the user's `CLAUDE.md`. Reviewers make judgment calls: don't move them to the smallest model tier to save cost.
 
 Give each one only:
 
@@ -69,6 +70,8 @@ Give each one only:
 - its angle, below
 
 Don't pass on your own reading of the change. No summary, no hints about where you think the problems are.
+
+Runs of the same angle get exactly the same inputs and prompt. Don't tell a run that other runs exist or vary its wording.
 
 For a single pass, spawn one reviewer with all four angles instead.
 
@@ -99,7 +102,7 @@ End with a status: complete, partial (what you didn't get to check) or unknown (
 
 ## 4. Judge
 
-Spawn one more general-purpose subagent with fresh context, on a model no lighter than the reviewers'. Give it the scope block, the diff and every finding verbatim, with the reviewer labels removed so the angle doesn't bias the verdict.
+Spawn one more general-purpose subagent with fresh context, on a model no lighter than the reviewers'. Give it the scope block, the diff and every finding verbatim, with the reviewer labels removed so the angle doesn't bias the verdict. Give each finding a neutral id (`F1`, `F2`, ...) in shuffled order, so neither the angle nor the run shows, and keep the mapping from id to angle and run yourself. Never tell the judge how many runs there were or how many found the same thing.
 
 Instruction:
 
@@ -109,17 +112,24 @@ For each finding, open the cited file:line and rerun any cited command that's ch
 - invalid: the evidence is missing, wrong, or doesn't support the claim. Recompute any number the claim rests on. If it doesn't hold, the finding is invalid, not valid with a caveat
 - unverifiable: the claim may be true but can't be confirmed from the code or a command here
 
-One line why for each. Decide from the code and the command output yourself. A finding's explanation is not evidence, and neither is several findings agreeing: the reviewers read the same inputs. Merge duplicates. Keep the highest severity the evidence justifies, and downgrade with a reason when it's overstated.
+One line why for each. Decide from the code and the command output yourself. A finding's explanation is not evidence, and neither is several findings agreeing: the reviewers read the same inputs. Merge duplicates and list the ids merged into each verdict. Keep the highest severity the evidence justifies, and downgrade with a reason when it's overstated.
 ```
 
-## 5. Report
+## 5. Count the runs
+
+Only when some angle ran more than once. For each verdict, use your id mapping to count how many of that angle's runs produced one of its merged ids: `k/N runs`, where N is the angle's run count. A verdict merged across angles takes the angle with the most runs. Also count the valid verdicts found by a single run (`1/N` with N above 1) and the runs that produced no valid finding.
+
+The counts show how much the runs varied, nothing more. They never change a verdict or a severity: a `3/3` finding the judge marked invalid stays invalid, and a `1/3` valid blocker stays a blocker.
+
+## 6. Report
 
 In chat, in this order:
 
-1. **Blockers**, then **Should fix**. Each: `file:line`, the claim, the evidence.
+1. **Blockers**, then **Should fix**. Each: `file:line`, the claim, the evidence, and `(k/N runs)` when step 5 ran.
 2. **Nits:** up to 5, one line each.
 3. **Unverifiable:** listed separately, one line each with what would confirm it.
 4. One line on which checks ran and which couldn't, with the reason, and which reviewers ended partial or unknown, with what they didn't check.
+5. When step 5 ran, one line with the runs per angle, how many valid findings only one run found (a review with one run per angle would likely have missed them) and how many runs found nothing valid.
 
 If nothing valid survives, say so in one line. Don't fix anything. If `refs/review/*` refs were fetched, mention they can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
 
@@ -127,10 +137,10 @@ If nothing valid survives, say so in one line. Don't fix anything. If `refs/revi
 
 When another skill (such as `review-prs`) invokes this one:
 
-- Use the target and base it gives. Don't fetch again.
+- Use the target, base and runs it gives. With no runs given, use 1 per angle. Don't fetch again.
 - Skip the under-~50-lines question. The caller has decided.
 - Ask the worktree question in step 2 once for all the caller's targets, not once per target.
-- Skip section 5. Hand the judge's verdicts back to the caller (valid, invalid or unverifiable, each with `file:line`, claim, evidence and severity) plus the one line on checks and reviewer status. The caller writes the report.
+- Skip section 6. Hand the judge's verdicts back to the caller (valid, invalid or unverifiable, each with `file:line`, claim, evidence, severity and `k/N runs` when step 5 ran) plus the one line on checks and reviewer status, and the runs line from section 6 when step 5 ran. The caller writes the report.
 
 ## Rules
 
