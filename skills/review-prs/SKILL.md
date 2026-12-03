@@ -1,12 +1,12 @@
 ---
 name: review-prs
-description: Light, unblocking review of one or more GitHub PRs, stacked ones included, or of a local branch with "quick [head] [base]". Gives a merge verdict, an approval trade-off and short, emoji-led, paste-ready comments, applying the repo's own CLAUDE.md, AGENTS.md and review conventions. Can add an adversarial-review pass. Never posts anything. Use when the user pastes PR URLs (or a local head ref and base) and says "review these PRs", "review PR [url]", or runs /review-prs.
+description: Light, unblocking review of one or more GitHub PRs, stacked ones included, or of a local branch with "quick [head] [base]". Gives a merge verdict, an approval trade-off and short, emoji-led, paste-ready comments with gh commands to post them, applying the repo's own CLAUDE.md, AGENTS.md and review conventions. Can add an adversarial-review pass. Never posts anything. Use when the user pastes PR URLs (or a local head ref and base) and says "review these PRs", "review PR [url]", or runs /review-prs.
 argument-hint: "[PR URLs | quick <head> <base>]"
 ---
 
 # Review PRs
 
-Review the PRs the user pastes so they can move forward. The user posts everything themselves. Never comment, review, approve, or push.
+Review the PRs the user pastes so they can move forward. The user posts everything themselves, by pasting the text or running the `gh` commands the report gives. Never comment, review, approve, or push, and never run those commands.
 
 ## 1. Get the code
 
@@ -103,6 +103,20 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
 6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), the runs per angle, how many findings were kept and dropped, and which checks ran. When an angle ran more than once, add how many kept findings only one run found.
 7. **Cleanup.** One line: mention that `refs/review/*` can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
 8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked. The comment is quoted, and its `Why:` note and `What I checked:` block sit under it, outside the quote, so the user can copy the comment by itself.
+9. **Post with gh.** After each PR's final comment, one fenced `sh` block headed `Post with gh`, with one command per comment so the user can drop any of them. Skip it in `quick` mode, which has no PR, and say so in one line.
+   - Owner and repo come from the PR URL. The commit is the reviewed head: `git rev-parse refs/review/<n>`, or `headRefOid` from `gh pr view` when `gh` worked.
+   - Inline comment, on a line inside the PR's diff on the new side:
+
+     ```sh
+     gh api repos/<owner>/<repo>/pulls/<n>/comments -f commit_id=<sha> -f path=<path> -F line=<line> -f side=RIGHT -F body=@- <<'EOF'
+     <comment text>
+     EOF
+     ```
+
+     Add `-F start_line=<first line>` for a range. GitHub refuses an inline comment on a line outside the diff, so for anything else (a caller the PR doesn't touch) use `gh pr comment <url> -F - <<'EOF'` and start the body with the backticked `file:line`.
+   - Final comment: `gh pr review <url> --approve -F - <<'EOF'` on ✅, `gh pr review <url> --comment -F - <<'EOF'` on ⚠️ and ❌. Never `--request-changes`.
+   - The body is exactly the quoted comment, character for character. `Why:` notes and `What I checked:` blocks never go in a command.
+   - Always the quoted heredoc (`<<'EOF'`), so backticks, `$` and apostrophes reach GitHub as written.
 
 ### Writing comments
 
@@ -114,7 +128,10 @@ Applies to every comment, the final one included, except where section 7 says ot
   - 💡 suggestion, non-blocking, fine to skip or do later
 - Say why, not what. The author can see the code, so don't describe what it does or restate the diff. Say what happens to a user or the next developer if it stays as it is, then the fix in a few words.
 - Don't explain how it goes wrong inside the code (call chains, render cycles, internals). That goes in the `Why:` note.
-- Two short sentences at most, roughly 30 words. If it needs more, the rest belongs in the note. The final comment has its own shape and limit, in section 7.
+- One sentence by default, two at most, about 20 words. If it needs more, the rest belongs in the note. The final comment has its own shape, in section 7.
+- Someone who hasn't opened the file should understand the first sentence.
+- At most one name in backticks, and none when the line the comment sits on already shows the thing.
+- Write it the way a colleague would type it in half a minute. Contractions are fine. No semicolons, brackets or `label: detail` structure inside a comment.
 - Talk about the code, not the author or the team (the final comment is the exception). The subject is the code or what it does ("This", "the spinner", a backticked name), never "we", "you" or "let's". Give the fix as what the code needs ("hiding it on error too would fix it") or as a question about the code ("Should this also hide on error?").
 - Exception: when the point is product behaviour the code can't settle (who should see something, what should happen in a flow), make it a ❓ that asks for the intended behaviour to be confirmed. Addressing people is fine there.
 - Friendly, as to a colleague. The phrasing carries the tone, not pronouns.
@@ -122,9 +139,9 @@ Applies to every comment, the final one included, except where section 7 says ot
 
 Examples:
 
-- `🔴 If the request fails, the spinner never goes away and the user is stuck. It needs hiding in the error case too.`
-- `💡 Keeping the date logic in one helper would mean one place to fix next time. Fine as a follow-up.`
-- `❓ Guests no longer see the price on this screen. Is that the intended behaviour?`
+- `🔴 If the request fails, the spinner never goes away. It needs hiding on error too.`
+- `💡 One helper for the date logic would mean one place to fix next time.`
+- `❓ Guests no longer see the price here. Is that intended?`
 
 Too long, and mostly the what:
 
@@ -132,7 +149,7 @@ Too long, and mostly the what:
 
 Better:
 
-> 🔴 If the filter changes quickly, the list can end up showing results for the old filter. Responses that arrive after a filter change need ignoring.
+> 🔴 If the filter changes quickly, the list can show results for the old one.
 >
 > Why: the effect has no cleanup, so an older request can resolve last and overwrite the newer results. An ignore flag or `AbortController` in the cleanup fixes it.
 
@@ -146,6 +163,8 @@ Better:
 - Leave quoted text, code and identifiers as they are.
 - The one opener allowed is `LGTM 👍🏻`, at the start of a ✅ final comment.
 - No technical jargon: regression, edge case, race condition, idempotent, side effect, refactor. Say what happens instead.
+- No reviewer stock phrases: "Nit:", "Consider", "Note that", "Worth noting". Say the point.
+- At most one name in backticks, no semicolons, no brackets.
 - No sentence that only describes what the code does, the final comment included.
 - No "we", "you", "let's" or "could we", except in a ❓ that confirms product behaviour and in the final comment, which is written in the first person but never opens with "I see" or "I see you".
 - Every comment starts with its emoji (`LGTM 👍🏻` for a ✅ final comment) and has a `Why:` note under it.
@@ -169,7 +188,7 @@ One paste-ready comment per PR, whatever the verdict, at the end of the section 
 - If section 4 flagged the PR as too big, add one sentence suggesting the split for next time.
 - Don't restate the diff. No package versions, file names, function names, paths or other technical detail unless the comment makes no sense without it.
 - Only claim a check that was actually done, in words that say how: read, compared, searched. Never "tested" or "ran" unless a passing CI check did it, and then say so.
-- Plain, natural English, no filler, no AI attribution. About 30 words at most.
+- Plain, natural English, no filler, no AI attribution. About 20 words at most.
 - Anything it says about the change must match the diff. A new property on an existing event isn't a "new event". When the user's wording and the diff disagree, follow the diff and flag the difference outside the comment.
 - LGTM is the expected opening, so vary only what comes after it. Don't reuse the same wording or sentence pattern across PRs.
 - Only praise something that matters to a reader. Don't call out things with no visible effect (for example "now read-only") unless you can say why it helps in a few words.
@@ -198,4 +217,5 @@ One line on what the set of PRs does overall, then one bullet per PR: what chang
 ## Rules
 
 - Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
+- Never run the `gh` commands the report gives. They're for the user.
 - Don't edit this skill's files or offer to, while running it. If the skill got something wrong, say what in one line; the user changes it in the skill's source repo.

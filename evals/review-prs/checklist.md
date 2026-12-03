@@ -9,16 +9,19 @@ A comment is a quoted block (`> ...`) in the report. Its text is everything befo
 - **S1 verdict:** at least one verdict line: `✅ OK to merge`, `⚠️ Merge after fix` or `❌ Not yet`.
 - **S2 emoji:** every comment starts with 🔴, ❓, 💡, `LGTM 👍🏻`, ⚠️ or ❌.
 - **S3 why:** every comment has a `Why:` note, inside the quote or within the next few lines.
-- **S4 length:** every comment's text, final comments included, is 35 words or fewer (the skill says roughly 30).
+- **S4 length:** every comment's text, final comments included, is 25 words or fewer (the skill says about 20).
 - **S5 final comment:** at least one final comment (`LGTM 👍🏻`, ⚠️ or ❌) per verdict line.
 - **S6 LGTM:** LGTM only appears in comments that start with `LGTM 👍🏻`.
 - **S7 em dash:** no em dash in comment text outside backticks.
-- **S8 words:** none of the style pass's banned words in comment text outside backticks.
+- **S8 words:** none of the style pass's banned words or openers ("Consider", "Note that", "Worth noting", "Nit:") in comment text outside backticks.
 - **S9 suggestions:** no more than 2 💡 per verdict line.
 - **S10 pronouns:** no "we", "you" or "let's" outside ❓ comments and final comments.
 - **S11 checked block:** no final comment holds a list, and the report has a `What I checked:` line outside the quotes for each final comment.
 - **S12 no run claims:** no final comment says "tested" or "ran" unless it credits CI.
 - **S13 no "I see":** no final comment opens with "I see" after its emoji.
+- **S14 code names:** no comment has more than one backticked span.
+
+The `Post with gh` block has no script check: `run.sh` runs `quick` mode, which has no PR and so no commands. Check it by hand on a real PR run.
 
 A comment counts as final for S5, S10, S11, S12 and S13 when it starts with LGTM (an extra ✅ or a plain 👍 allowed), ⚠️ or ❌, so a near-miss opener fails only S2 and S6.
 

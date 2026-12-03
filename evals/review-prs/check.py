@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script checks S1-S13 from checklist.md on one saved review-prs report.
+"""Script checks S1-S14 from checklist.md on one saved review-prs report.
 
 Usage: check.py <report.md>
 Prints one line per check and exits 1 if any check fails.
@@ -14,10 +14,11 @@ VERDICTS = ("✅ OK to merge", "⚠️ Merge after fix", "❌ Not yet")
 BANNED = (
     "delve", "robust", "seamless", "crucial", "comprehensive", "leverage",
     "ensure", "regression", "edge case", "race condition", "idempotent",
-    "side effect", "refactor",
+    "side effect", "refactor", "consider ", "note that", "worth noting", "nit:",
 )
 PRONOUNS = re.compile(r"\b(we|you|let's)\b", re.IGNORECASE)
-MAX_WORDS = 35
+MAX_WORDS = 25
+MAX_CODE_SPANS = 1
 CHECKED = "What I checked:"
 RUN_CLAIM = re.compile(r"\b(tested|ran)\b", re.IGNORECASE)
 I_SEE = re.compile(r"^\W*(LGTM\W*)?I see\b", re.IGNORECASE)
@@ -129,6 +130,10 @@ def check(report):
 
     bad = [short(c) for c in finals if I_SEE.match(c["text"])]
     add("S13 no I see", not bad, "; ".join(bad))
+
+    bad = [f"{n} spans: {short(c)}" for c in comments
+           if (n := len(re.findall(r"`[^`]*`", c["text"]))) > MAX_CODE_SPANS]
+    add("S14 code names", not bad, "; ".join(bad))
 
     return results
 
