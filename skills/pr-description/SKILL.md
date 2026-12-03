@@ -53,7 +53,8 @@ This PR:
 - <Is it safe: behind a flag that's off, guests see no change, admin only, ...>
 - <How it was checked: the commands that ran and their result, or a screenshot or video a reviewer can open. If the agent session that did and checked the work has a link a reviewer can open, add it too, so they see the conversation and tool calls, not only the result. Never invent one.>
 - <What happens if it's wrong, and to whom.>
-- <How to roll back.>
+- <Two-way door (easy to revert) or one-way door (expensive to undo, e.g. a data migration that loses information), and how to roll back or why it can't be.>
+- <Cleanup: none, done here (what this PR deletes) or deferred (what, the condition for deleting it and the issue that tracks it, if there is one).>
 ```
 
 A bug fix goes shorter: the cause in one or two sentences in the summary, the changes as bullets, then the blast radius.
