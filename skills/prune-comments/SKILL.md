@@ -54,8 +54,8 @@ Edge cases:
 One section per file, headed with its path, then a table: Line | Comment (first 60 characters) | Category | Evidence | Action. Leave out a file with no comments in scope. Keeps get one line per file ("Keeps: 12, 48, 103"), unless a tighter wording is proposed.
 
 Then:
-- **Issues to file:** for each excuse, a title, a body (what the shortcut is, why it's a problem, the proper fix if it's clear) and `file:line`, in a code block ready to paste.
-- **ADRs to add:** each in the repo's format, with the next free number and the comments it replaces.
+- **Issues to file:** for each excuse, a title, a body (what the shortcut is, why it's a problem, the proper fix if it's clear, and the condition under which the shortcut can go, worded so it can be checked) and `file:line`, in a code block ready to paste.
+- **ADRs to add:** each in the repo's format, with the next free number and the comments it replaces. Where the format has a consequences section, say what would make the decision worth revisiting, if anything would.
 - **Directives to recheck:** each one whose reason looks gone, and the command that would confirm it.
 - **Lines removed:** the net number of lines the proposed edits remove, in one line.
 - **Ratchet:** see below. Leave this section out if nothing qualifies.
