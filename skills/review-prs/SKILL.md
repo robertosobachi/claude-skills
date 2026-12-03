@@ -32,12 +32,25 @@ Review each PR only against its own base so a change is never flagged twice.
 
 ## 3. Adversarial pass (ask first)
 
-Ask once, now, before reviewing, whether to add an adversarial pass. Use the question tool if there is one, otherwise ask one plain question and wait. In the question, list which PRs it would run on and which it would skip, and say it costs 5 subagents per PR. A PR under ~50 changed lines is skipped only when it touches none of these high-risk areas: authentication, authorisation or permissions; payments or money movement; data migrations or schema; secrets, or config that reaches production; dependency bumps. Judge risk from the changed file paths and the diff, never the PR title. List each small PR kept for risk with the reason in a few words ("changes the token check", "bumps a dependency"). Don't ask if the request already answers it: "with adversarial review", "adversarial" or "go deeper" mean yes, and "quick" or "just a light review" mean no.
+Ask once, now, before reviewing, whether to add an adversarial pass and how deep. Use the question tool if there is one, otherwise ask one plain question and wait. The pass runs four reviewer angles (correctness, contracts, behaviour, tests) and a judge. The same prompt finds different things in separate runs, so running an angle more than once catches more, at one subagent per run. Offer:
 
-If the answer is yes, run it after your own review in section 4, so your reading isn't shaped by its findings.
+- **None:** no adversarial pass.
+- **Standard:** 1 run per angle, 5 subagents per PR.
+- **Deep:** 3 runs per angle, 13 subagents per PR.
+- **Custom:** runs per angle and per PR, 0 to 3 each, in the `adversarial-review` form (`#123 correctness=3 tests=2`, an angle left out keeps 1).
 
-- Skip PRs under ~50 changed lines that touch none of the high-risk areas above, and say so in one line.
-- For each remaining PR, invoke the `adversarial-review` skill with the PR's head ref from section 2 (`refs/review/<n>` when it was fetched) as the target and that PR's own base from section 2 (the PR below it for stacked PRs), so nothing is flagged twice across the stack. Pass the PR title and body as the stated intent when you have them.
+In the question, give a suggestion per PR with the reason in a few words, and the total subagents for the suggestion:
+
+- Skip: under ~50 changed lines and touches none of these high-risk areas: authentication, authorisation or permissions; payments or money movement; data migrations or schema; secrets, or config that reaches production; dependency bumps.
+- Deep: touches a high-risk area, or has more than ~400 changed lines of hand-written code (counted as in "Size" in section 4).
+- Standard: everything else.
+
+Judge risk from the changed file paths and the diff, never the PR title. Name the area or the size in the reason ("changes the token check", "bumps a dependency", "~900 lines"). Don't ask if the request already answers it: "with adversarial review", "adversarial" or "go deeper" mean the suggestions as given, "deep adversarial" means Deep for every PR, and "quick" or "just a light review" mean None.
+
+Unless the answer is None, run it after your own review in section 4, so your reading isn't shaped by its findings.
+
+- Skip the PRs marked Skip, and say so in one line, unless the user picked a depth for them.
+- For each remaining PR, invoke the `adversarial-review` skill with the PR's head ref from section 2 (`refs/review/<n>` when it was fetched) as the target, that PR's own base from section 2 (the PR below it for stacked PRs), so nothing is flagged twice across the stack, and the runs chosen for it. Pass the PR title and body as the stated intent when you have them.
 - Treat the judge's verdicts as candidates for section 4, not as comments:
   - valid blocker: 🔴 if it meets the blocking list in section 4. Re-read the cited line first.
   - valid should fix: 🔴 only if it meets that list, otherwise a 💡 that counts towards the 2 suggestions per PR.
@@ -45,6 +58,7 @@ If the answer is yes, run it after your own review in section 4, so your reading
   - unverifiable: ❓ only if the answer would change the verdict, otherwise drop.
   - invalid: drop.
 - Merge with your own findings. When both found the same issue, keep one comment and say in its `Why:` note that the judge confirmed it, with its evidence.
+- When an angle ran more than once, add `found by k/N runs` to the `Why:` note of each comment that came from the pass. It's for the user only and never changes the emoji: the judge's verdict and the blocking list decide that.
 - Write every comment yourself under "Writing comments". Don't paste adversarial-review wording through.
 
 ## 4. Review
@@ -86,7 +100,7 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
 3. **`Why:` notes.** For the user only. Every comment gets one, the final comment included. In one or two plain sentences, say what you found, how you checked it (callers grepped, implementation read, compared with the other platform) and what happens if it's ignored. When the comment rests on a repo rule, name the file it came from. This is where the technical detail and evidence go, so the comment itself can stay short. Write it so the user could defend the comment if the author pushes back.
 4. Suggestions alone never move a PR off ✅.
 5. **Checked.** At most 4 short bullets, for the user, on what was checked, the limits (no CI status or existing comments without `gh`, nothing built locally), and which standards files were read, or that there were none. Say whether the test rules were applied, or why not (no test files changed, `review-tests` not installed). When a search found nothing (no other callers, no other readers of a changed field), say none were found in the places searched and name them, here and in any `Why:` note, never that none exist. Checks specific to one PR go in its `What I checked:` block under the final comment (section 7), not here.
-6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), how many findings were kept and dropped, and which checks ran.
+6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), the runs per angle, how many findings were kept and dropped, and which checks ran. When an angle ran more than once, add how many kept findings only one run found.
 7. **Cleanup.** One line: mention that `refs/review/*` can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
 8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked. The comment is quoted, and its `Why:` note and `What I checked:` block sit under it, outside the quote, so the user can copy the comment by itself.
 
