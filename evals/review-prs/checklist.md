@@ -20,8 +20,7 @@ A comment is a quoted block (`> ...`) in the report. Its text is everything befo
 - **S12 no run claims:** no final comment says "tested" or "ran" unless it credits CI.
 - **S13 no "I see":** no final comment opens with "I see" after its emoji.
 - **S14 code names:** no comment has more than one backticked span.
-
-The `Post with gh` block has no script check: `run.sh` runs `quick` mode, which has no PR and so no commands. Check it by hand on a real PR run.
+- **S15 anchor:** every comment that isn't a final comment has an anchor on the last non-blank line above its quote: `` `path:N` `` or `` `path:N-M` `` with N below M, optionally followed by `(outside the diff, ...)`.
 
 A comment counts as final for S5, S10, S11, S12 and S13 when it starts with LGTM (an extra ✅ or a plain 👍 allowed), ⚠️ or ❌, so a near-miss opener fails only S2 and S6.
 

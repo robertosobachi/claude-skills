@@ -1,12 +1,12 @@
 ---
 name: review-prs
-description: Light, unblocking review of one or more GitHub PRs, stacked ones included, or of a local branch with "quick [head] [base]". Gives a merge verdict, an approval trade-off and short, emoji-led, paste-ready comments with gh commands to post them, applying the repo's own CLAUDE.md, AGENTS.md and review conventions. Can add an adversarial-review pass. Never posts anything. Use when the user pastes PR URLs (or a local head ref and base) and says "review these PRs", "review PR [url]", or runs /review-prs.
+description: Light, unblocking review of one or more GitHub PRs, stacked ones included, or of a local branch with "quick [head] [base]". Gives a merge verdict, an approval trade-off and short, emoji-led, paste-ready comments anchored to the lines they belong on, applying the repo's own CLAUDE.md, AGENTS.md and review conventions. Can add an adversarial-review pass. Never posts anything. Use when the user pastes PR URLs (or a local head ref and base) and says "review these PRs", "review PR [url]", or runs /review-prs.
 argument-hint: "[PR URLs | quick <head> <base>]"
 ---
 
 # Review PRs
 
-Review the PRs the user pastes so they can move forward. The user posts everything themselves, by pasting the text or running the `gh` commands the report gives. Never comment, review, approve, or push, and never run those commands.
+Review the PRs the user pastes so they can move forward. The user posts everything themselves, by copying each comment and pasting it on its lines in GitHub, so they read every word they post. Never comment, review, approve, or push, and never give commands that post for them.
 
 ## 1. Get the code
 
@@ -91,11 +91,16 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
 2. **Comments.** Under it, paste-ready comments if there's anything to say, written as in "Writing comments" below. List 🔴 first, then ❓, then 💡. Each comment uses this shape:
 
    ```
-   `file:line`
+   `path:line` or `path:start-end`
    > 🔴 <paste-ready comment>
 
    Why: <for the user, never pasted>
    ```
+
+   The anchor tells the user where to paste the comment in GitHub's Files changed view:
+   - The path is relative to the repo root. Line numbers are from the head version, the new side of the diff, so they match what GitHub shows.
+   - When the point is about more than one line (a block, a function, a condition spread over lines), give the range that covers exactly that block, e.g. `src/cart/total.ts:90-100`, so the user can select it before commenting. A single line only when the point is about one line.
+   - When the lines are outside the PR's diff (a caller the PR doesn't touch), add `(outside the diff, post as a PR comment)` after the anchor. GitHub only takes inline comments on lines in the diff.
 
 3. **`Why:` notes.** For the user only. Every comment gets one, the final comment included. In one or two plain sentences, say what you found, how you checked it (callers grepped, implementation read, compared with the other platform) and what happens if it's ignored. When the comment rests on a repo rule, name the file it came from. This is where the technical detail and evidence go, so the comment itself can stay short. Write it so the user could defend the comment if the author pushes back.
 4. Suggestions alone never move a PR off ✅.
@@ -103,20 +108,6 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
 6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), the runs per angle, how many findings were kept and dropped, and which checks ran. When an angle ran more than once, add how many kept findings only one run found.
 7. **Cleanup.** One line: mention that `refs/review/*` can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
 8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked. The comment is quoted, and its `Why:` note and `What I checked:` block sit under it, outside the quote, so the user can copy the comment by itself.
-9. **Post with gh.** After each PR's final comment, one fenced `sh` block headed `Post with gh`, with one command per comment so the user can drop any of them. Skip it in `quick` mode, which has no PR, and say so in one line.
-   - Owner and repo come from the PR URL. The commit is the reviewed head: `git rev-parse refs/review/<n>`, or `headRefOid` from `gh pr view` when `gh` worked.
-   - Inline comment, on a line inside the PR's diff on the new side:
-
-     ```sh
-     gh api repos/<owner>/<repo>/pulls/<n>/comments -f commit_id=<sha> -f path=<path> -F line=<line> -f side=RIGHT -F body=@- <<'EOF'
-     <comment text>
-     EOF
-     ```
-
-     Add `-F start_line=<first line>` for a range. GitHub refuses an inline comment on a line outside the diff, so for anything else (a caller the PR doesn't touch) use `gh pr comment <url> -F - <<'EOF'` and start the body with the backticked `file:line`.
-   - Final comment: `gh pr review <url> --approve -F - <<'EOF'` on ✅, `gh pr review <url> --comment -F - <<'EOF'` on ⚠️ and ❌. Never `--request-changes`.
-   - The body is exactly the quoted comment, character for character. `Why:` notes and `What I checked:` blocks never go in a command.
-   - Always the quoted heredoc (`<<'EOF'`), so backticks, `$` and apostrophes reach GitHub as written.
 
 ### Writing comments
 
@@ -217,5 +208,4 @@ One line on what the set of PRs does overall, then one bullet per PR: what chang
 ## Rules
 
 - Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
-- Never run the `gh` commands the report gives. They're for the user.
 - Don't edit this skill's files or offer to, while running it. If the skill got something wrong, say what in one line; the user changes it in the skill's source repo.

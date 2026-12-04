@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script checks S1-S14 from checklist.md on one saved review-prs report.
+"""Script checks S1-S15 from checklist.md on one saved review-prs report.
 
 Usage: check.py <report.md>
 Prints one line per check and exits 1 if any check fails.
@@ -23,6 +23,7 @@ CHECKED = "What I checked:"
 RUN_CLAIM = re.compile(r"\b(tested|ran)\b", re.IGNORECASE)
 I_SEE = re.compile(r"^\W*(LGTM\W*)?I see\b", re.IGNORECASE)
 BULLET = re.compile(r"\s*[-*] ")
+ANCHOR = re.compile(r"^`[^`\s]+:(\d+)(?:-(\d+))?`(?: \(outside the diff[^)]*\))?$")
 
 
 def is_final(c):
@@ -37,7 +38,8 @@ def strip_code(text):
 
 
 def parse(report):
-    """Return (lines outside quotes, comments). A comment is a dict with text and has_why."""
+    """Return (lines outside quotes, comments). A comment is a dict with text, has_why
+    and anchor, the last non-blank line outside quotes above it."""
     report = re.sub(r"<!--.*?-->", "", report, flags=re.DOTALL)
     report = re.sub(r"```.*?```", "", report, flags=re.DOTALL)
     lines = report.splitlines()
@@ -48,6 +50,7 @@ def parse(report):
             outside.append(lines[i])
             i += 1
             continue
+        anchor = next((l.strip() for l in reversed(outside) if l.strip()), "")
         block = []
         while i < len(lines) and lines[i].lstrip().startswith(">"):
             block.append(re.sub(r"^\s*>\s?", "", lines[i]))
@@ -63,7 +66,8 @@ def parse(report):
             has_why = nxt.strip().startswith("Why:")
         body = " ".join(t.strip() for t in text if t.strip())
         if body:
-            comments.append({"text": body, "lines": text, "has_why": has_why})
+            comments.append({"text": body, "lines": text, "has_why": has_why,
+                             "anchor": anchor})
     return outside, comments
 
 
@@ -134,6 +138,15 @@ def check(report):
     bad = [f"{n} spans: {short(c)}" for c in comments
            if (n := len(re.findall(r"`[^`]*`", c["text"]))) > MAX_CODE_SPANS]
     add("S14 code names", not bad, "; ".join(bad))
+
+    bad = []
+    for c in comments:
+        if is_final(c):
+            continue
+        m = ANCHOR.match(c["anchor"])
+        if not m or (m.group(2) and int(m.group(1)) >= int(m.group(2))):
+            bad.append(f"{c['anchor'][:40] or 'none'}: {short(c)}")
+    add("S15 anchor", not bad, "; ".join(bad))
 
     return results
 
