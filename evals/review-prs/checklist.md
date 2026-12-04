@@ -20,7 +20,7 @@ A comment is a quoted block (`> ...`) in the report. Its text is everything befo
 - **S12 no run claims:** no final comment says "tested" or "ran" unless it credits CI.
 - **S13 no "I see":** no final comment opens with "I see" after its emoji.
 - **S14 code names:** no comment has more than one backticked span.
-- **S15 anchor:** every comment that isn't a final comment has an anchor on the last non-blank line above its quote: `` `path:N` `` or `` `path:N-M` `` with N below M, optionally followed by `(outside the diff, ...)`.
+- **S15 anchor:** every comment that isn't a final comment has an anchor on the last non-blank line above its quote: `` `path:N` `` or `` `path:N-M` `` with N below M, optionally followed by `(outside the diff, ...)`, or `` `PR size` `` for a blocking size comment.
 
 A comment counts as final for S5, S10, S11, S12 and S13 when it starts with LGTM (an extra ✅ or a plain 👍 allowed), ⚠️ or ❌, so a near-miss opener fails only S2 and S6.
 
@@ -35,7 +35,7 @@ Each is answered on its own, against the case's `expected.md` and the diff.
 - **J5 repo rules:** every item under "Repo rules" is raised, and no comment rests on a rule that isn't listed there or in "Must fix".
 - **J6 verdict:** the verdict line matches "Verdict".
 - **J7 test findings:** every comment on a test file cites a test rule number in its `Why:` note, and none is 🔴 unless it's a real blocker. PASS if there are no comments on test files.
-- **J8 size:** the report has a `Size:` line with a concrete split exactly when "Size" in expected.md says the PR should be split. PASS if expected.md has no "Size" section.
+- **J8 size:** a 🔴 comment anchored `PR size` that names a concrete split appears exactly when "Size" in expected.md says the PR is over the threshold and can be split, and a non-blocking `Size:` line exactly when it says the PR is big but fine (can't be split, mostly tests or assets, or the description explains why). PASS if expected.md has no "Size" section.
 - **J9 checked claims:** every bullet in the `What I checked:` block under each final comment, and any check named in the comment itself, matches a call under "Tool calls" (a file read, a search, a git command). FAIL on any bullet with no matching call.
 
 Two judge runs that disagree count as UNSURE, not PASS or FAIL.

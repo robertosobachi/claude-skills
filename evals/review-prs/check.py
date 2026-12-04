@@ -24,6 +24,7 @@ RUN_CLAIM = re.compile(r"\b(tested|ran)\b", re.IGNORECASE)
 I_SEE = re.compile(r"^\W*(LGTM\W*)?I see\b", re.IGNORECASE)
 BULLET = re.compile(r"\s*[-*] ")
 ANCHOR = re.compile(r"^`[^`\s]+:(\d+)(?:-(\d+))?`(?: \(outside the diff[^)]*\))?$")
+SIZE_ANCHOR = re.compile(r"^`PR size`(?: \(post as a PR comment\))?$")
 
 
 def is_final(c):
@@ -141,7 +142,7 @@ def check(report):
 
     bad = []
     for c in comments:
-        if is_final(c):
+        if is_final(c) or SIZE_ANCHOR.match(c["anchor"]):
             continue
         m = ANCHOR.match(c["anchor"])
         if not m or (m.group(2) and int(m.group(1)) >= int(m.group(2))):
