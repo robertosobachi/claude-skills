@@ -32,7 +32,7 @@ The `state` column of section 0 in a `kickoff` plan, per PR:
 ## 1. Find the ticket and its state
 
 - **Plan:** the ticket key from `$ARGUMENTS`, else from the branch name, else ask. Find the plan with Glob `docs/plans/*<key>*.md`, skipping the session log. If there are several, take the newest by date prefix and say which.
-- **Current PR:** the first PR in section 0 whose state isn't `merged`.
+- **Current PR:** the PR whose branch is checked out here, unless it's `merged`; otherwise the first PR in section 0 whose state isn't `merged`. Each PR built in parallel has its own worktree and branch, so `/ticket` run there moves that PR.
 - **Check it against git and `gh`:** `git branch --show-current`, `git status --short`, and for a PR past `reviewed`, `gh pr view <branch> --json state,reviewDecision,url`. If `gh auth status` fails, treat `gh` as unavailable and ask the user for the PR's state.
 - If `gh` says the PR is open or merged and section 0 says less, update the state cell to match and say so. If section 0 and git disagree any other way (state `handed over` but a clean tree, the wrong branch checked out), ask one question. Don't guess.
 
@@ -48,7 +48,7 @@ First match wins:
 | Current PR is `handed over` | Review: see below | Findings to accept |
 | Current PR is `reviewed` | `explain-the-diff` | The quiz verdict |
 | Current PR is `in review` with unresolved comments or changes requested | `answer-review <PR url>` | Replies and changes, for the user's approval |
-| Current PR is `in review` with nothing to answer | None. Say it's waiting on reviewers | |
+| Current PR is `in review` with nothing to answer | None. Say it's waiting on reviewers. If a `planned` PR is parallel with every PR in progress and the plan's open-PR cap isn't reached, name it with `/next-pr <n>` | |
 | Every PR is `merged` | None. Say the ticket is done | |
 
 **Review stage**, on a `handed over` diff, in this order:
