@@ -57,6 +57,7 @@ Each PR must be reviewable on its own:
 - A name that might still change gets one constant, plus, if the repo has feature flags, a flag that stays off in production until the name is final.
 - Order PRs by deploy safety (for example a column before the code that reads it), and state each PR's deploy prerequisites.
 - Mark which PRs can be built at the same time. Two PRs collide when both change the same function, when one changes the signature of a function the other calls, or when both touch a sequence-numbered file (migrations, schema versions), a shared registry (routes, translation files, feature-flag lists, module or DI registration), a lockfile or a generated file. PRs that collide can't be built in parallel; say which goes first. The exception is a clash that is only a sequence number between independent changes: build them in parallel and renumber at merge (the later merge takes the next free number), and say so in both PRs.
+- Cap how many of this plan's PRs are open for review at once: the team's limit, or two if there is none. Too many open PRs swamp review bots and CI. A PR past the cap stays unopened at `reviewed` until another merges.
 
 For each PR give: branch name, base, scope, files (with the functions or symbols it changes in each), tests, deploy order, **parallel with** (the PRs it can be built alongside, or "none"), the departures from the reference feature a reviewer will ask about, and **the user's piece**: one key decision or piece of code the user writes or chooses themselves. If the repo keeps a human-owned layer (code written to read like a spec, which the user reads and edits by hand, beside agent-written code), put the piece there. When the build reaches it, stop and lay out options instead of writing it.
 
@@ -107,6 +108,7 @@ Review conventions for every PR in this plan: <path>.
 ## Rules for whoever picks this up
 - If the plan turns out wrong, fix the plan text and add a dated entry to the session log. Don't work around it silently.
 - Don't start a PR out of order. Tick a PR off only when it merges.
+- Keep at most <cap> of this plan's PRs `in review` at once. The next one stays unopened at `reviewed` until one merges.
 - Build only the current PR's scope. The other PRs in this plan are context, not work: don't build ahead or add features nobody asked for.
 - Settled decisions are listed in section 2 as Answered. Don't reopen them.
 ```
