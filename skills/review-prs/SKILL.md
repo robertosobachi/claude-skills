@@ -41,7 +41,7 @@ Ask once, now, before reviewing, whether to add an adversarial pass and how deep
 
 In the question, give a suggestion per PR with the reason in a few words, and the total subagents for the suggestion:
 
-- Skip: under ~50 changed lines and touches none of these high-risk areas: authentication, authorisation or permissions; payments or money movement; data migrations or schema; secrets, or config that reaches production; dependency bumps.
+- Skip: under ~50 changed lines and touches none of these high-risk areas: authentication, authorisation or permissions; payments or money movement; data migrations or schema; secrets, or config that reaches production; dependency bumps; concurrency, ordering or a rewritten algorithm, which can be hard to follow however small.
 - Deep: touches a high-risk area, or has more than ~400 changed lines, counted as in "Size" in section 4.
 - Standard: everything else.
 
@@ -94,7 +94,7 @@ Unless the answer is None, run it after your own review in section 4, so your re
   - If it can be split, it's blocking and the verdict is ❌ Not yet. Write one 🔴 comment anchored `PR size` instead of `path:line`, never inline, that names the split, e.g. `🔴 This is too big for one careful review and splits cleanly: the move first, then the new screen.` The `Why:` note gives the line count, what was left out and the chunks.
   - If it can't be split, or most of the lines are new tests, images or other assets, it isn't blocking. Say why in one `Size:` line under the verdict, e.g. `Size: big, but most of it is images and the logic change is small` or `Size: big, mostly new unit tests`. It doesn't count towards the 2 suggestions.
   - If the PR description, or the author in a comment read under "Previous comments", explains why it can't be split, accept that reason and treat it as not blocking.
-- Check across the stack: a later PR relying on something missing earlier, or an earlier PR that stays broken until a later one lands. For PRs in the set that don't stack, check whether they disagree in intent even though each merges and passes alone (one moves invoice totals to cents while another changes the report that reads them).
+- Check across the stack: a later PR relying on something missing earlier, or an earlier PR that stays broken until a later one lands. For PRs in the set that don't stack, check whether they disagree in intent even though each merges and passes alone (one moves invoice totals to cents while another changes the report that reads them). When the PRs make up one piece of work, add one `Set:` line under the verdicts: whether the set can go in as a whole, and any ✅ PR that's wasted if a blocked one never lands. It doesn't change any PR's own verdict.
 
 ## 5. Report (in chat)
 
