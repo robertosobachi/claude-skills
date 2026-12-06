@@ -52,6 +52,7 @@ This PR:
 
 - <Is it safe: behind a flag that's off, guests see no change, admin only, ...>
 - <How it was checked: the commands that ran and their result, or a screenshot or video a reviewer can open. If the agent session that did and checked the work has a link a reviewer can open, add it too, so they see the conversation and tool calls, not only the result. Never invent one.>
+- <Decisions the diff doesn't show, from the plan's session log and this session: what was settled, what was changed after a review finding and what's left for the reviewer to settle, so they can skim, settle or reopen each. Leave out if there are none.>
 - <What happens if it's wrong, and to whom.>
 - <Two-way door (easy to revert) or one-way door (expensive to undo, e.g. a data migration that loses information), and how to roll back or why it can't be.>
 - <Cleanup: none, done here (what this PR deletes) or deferred (what, the condition for deleting it and the issue that tracks it, if there is one).>
