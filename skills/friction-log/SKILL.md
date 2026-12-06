@@ -31,7 +31,7 @@ Agents and people work around what made a job hard and move on, so the cause sta
    - A convention or doc that was missing, stale or wrong
    - Context read and not needed: files or docs opened that the work never used, and what would have pointed straight to the right ones
    - A tool, script or error message that cost a retry
-   If this session didn't do the work, say so: the context item then needs the user.
+   If this session didn't do the work, say so and ask whether a transcript or trace of that run was saved. If one was, read it as the session; if not, the context item needs the user.
 3. Drop anything with no evidence, anything already covered by an open friction issue (name the issue) and anything the PR itself fixed.
 4. Draft one issue per cause, not per symptom. Each has a title and a body (what happened, the evidence, what it cost, the smallest fix that would stop it).
 
