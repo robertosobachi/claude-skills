@@ -36,7 +36,7 @@ Turn a requirements page or ticket into an approved plan of small, independently
 
 ### 3. Ask for the reference feature key; find and confirm its commits
 
-- Ask the user for a key, constant or class from the existing feature this work resembles. If more than one resembles it, ask for the one they'd hold up as the standard, not just the closest: the plan copies its patterns.
+- Ask the user for a key, constant or class from the existing feature this work resembles. If more than one resembles it, ask for the one they'd hold up as the standard, not just the closest: the plan copies its patterns. For a migration off an old pattern, the reference is code already on the target pattern, or its docs, never the code being migrated; the plan says which is which.
 - Find its commits on the default branch with `git log -S '<key>' --oneline origin/<default>` (`-G` for a pattern; `git symbolic-ref --short refs/remotes/origin/HEAD` names the default). Use `--all` only if the feature isn't merged, and drop copies of one commit and commits from the new work. Follow merge commits back to their PRs if useful.
 - Show the user the commit list and wait for confirmation before using it. Drop commits they reject.
 
@@ -52,6 +52,7 @@ Turn a requirements page or ticket into an approved plan of small, independently
 Each PR must be reviewable on its own:
 
 - One concern and a small diff. Prove that existing behaviour is unchanged with existing tests, rather than adding new ones for it.
+- For a migration off an old pattern, ban it with a check and list today's violations file by file as the check's ignore list. Slice the PRs to shrink that list, and plan them through to an empty list: a half-migrated codebase is worse than not starting.
 - Behind a feature flag where one applies, and safe to merge and deploy alone.
 - An independent branch off the main branch by default. Stack only when a PR truly needs another's code, and say why.
 - A name that might still change gets one constant, plus, if the repo has feature flags, a flag that stays off in production until the name is final.
