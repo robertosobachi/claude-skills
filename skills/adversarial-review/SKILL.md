@@ -1,7 +1,7 @@
 ---
 name: adversarial-review
 description: Adversarial pre-ship review of a PR, branch or file against its base. Four fresh-context reviewers try to prove the change wrong, then a fresh judge keeps only the findings the code backs up. Defaults to the current branch, uncommitted work included. Read-only, never edits, commits, pushes or comments. Use when the user runs /adversarial-review [PR, branch or path] [base].
-argument-hint: "[PR number | branch | path] [base branch] [runs=N | correctness=N contracts=N behaviour=N tests=N]"
+argument-hint: "[PR number | branch | path] [base branch] [light | deep | runs=N | correctness=N contracts=N behaviour=N tests=N]"
 ---
 
 # Adversarial review
@@ -32,7 +32,7 @@ Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
   ```
 - **Branch:** review `<base>...<branch>`.
 - **Path:** review `git diff <base> -- <path>`, working tree included.
-- **Runs:** how many independent reviewers each angle in step 3 gets. `runs=N` sets all four angles; `correctness=N contracts=N behaviour=N tests=N` sets them one by one, and an angle left out keeps 1. Each value is 0 to 3, and at least one angle must be above 0. 0 skips the angle. With no setting, every angle gets 1 run. Same prompt, fresh context: separate runs miss different things, so more runs catch more, at one subagent per run.
+- **Runs:** how many independent reviewers each angle in step 3 gets. `runs=N` sets all four angles; `correctness=N contracts=N behaviour=N tests=N` sets them one by one, and an angle left out keeps 1. Each value is 0 to 3, and at least one angle must be above 0. 0 skips the angle. `light` means a single pass and `deep` means `runs=3`. With none of these given, the depth comes from the question below. Same prompt, fresh context: separate runs miss different things, so more runs catch more, at one subagent per run.
 
 Collect:
 
@@ -41,7 +41,24 @@ Collect:
 - The stated intent: the PR title and body, or the ticket text if the user gave one. If there's neither, say so to reviewer 3 instead of inventing one.
 - The history of the touched files: `git log --oneline --since=1.year <base> -- <touched files>`, for earlier reverts, fixes and decisions in the same area.
 
-If the diff is under ~50 lines, say once that a single pass would do (one reviewer with all four angles, then the judge) and ask whether to run the full panel anyway. A single pass with runs set means that many reviewers, each with all four angles, using the highest value given.
+### Depth (ask first)
+
+Ask once, now, how deep to go. Use the question tool if there is one, otherwise ask one plain question and wait. Offer:
+
+- **Light:** one reviewer with all four angles, then the judge. 2 subagents.
+- **Standard:** 1 run per angle. 5 subagents.
+- **Deep:** 3 runs per angle. 13 subagents.
+- **Custom:** runs per angle, 0 to 3 each, in the form above (`correctness=3 tests=2`, an angle left out keeps 1).
+
+Mark one as suggested, with the reason in a few words and its subagent count:
+
+- Light: under ~50 changed lines and touches none of these high-risk areas: authentication, authorisation or permissions; payments or money movement; data migrations or schema; secrets, or config that reaches production; dependency bumps; concurrency, ordering or a rewritten algorithm, which can be hard to follow however small.
+- Deep: touches a high-risk area, or has more than ~400 changed lines.
+- Standard: everything else.
+
+Count the changed lines with `git diff --shortstat` on the diff above, leaving out lockfiles, generated or synced files, snapshots and vendored code; find them with `git diff --numstat`. Judge risk from the changed file paths and the diff, never the title or stated intent. Name the area or the size in the reason ("changes the token check", "bumps a dependency", "~900 lines").
+
+Don't ask if the arguments already set it: `light`, `deep`, `runs=N` or per-angle values. A single pass with runs set means that many reviewers, each with all four angles, using the highest value given.
 
 ## 2. Run the checks once
 
@@ -73,7 +90,7 @@ Don't pass on your own reading of the change. No summary, no hints about where y
 
 Runs of the same angle get exactly the same inputs and prompt. Don't tell a run that other runs exist or vary its wording.
 
-For a single pass, spawn one reviewer with all four angles instead.
+For Light, spawn one reviewer with all four angles instead.
 
 Angles:
 
@@ -128,7 +145,7 @@ In chat, in this order:
 1. **Blockers**, then **Should fix**. Each: `file:line`, the claim, the evidence, and `(k/N runs)` when step 5 ran.
 2. **Nits:** up to 5, one line each.
 3. **Unverifiable:** listed separately, one line each with what would confirm it.
-4. One line on which checks ran and which couldn't, with the reason, and which reviewers ended partial or unknown, with what they didn't check.
+4. One line on the depth used (and the suggestion, when it differed), which checks ran and which couldn't, with the reason, and which reviewers ended partial or unknown, with what they didn't check.
 5. When step 5 ran, one line with the runs per angle, how many valid findings only one run found (a review with one run per angle would likely have missed them) and how many runs found nothing valid.
 
 If nothing valid survives, say so in one line. Don't fix anything. If `refs/review/*` refs were fetched, mention they can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
@@ -138,7 +155,7 @@ If nothing valid survives, say so in one line. Don't fix anything. If `refs/revi
 When another skill (such as `review-prs`) invokes this one:
 
 - Use the target, base and runs it gives. With no runs given, use 1 per angle. Don't fetch again.
-- Skip the under-~50-lines question. The caller has decided.
+- Skip the depth question. The caller has decided.
 - Ask the worktree question in step 2 once for all the caller's targets, not once per target.
 - Skip section 6. Hand the judge's verdicts back to the caller (valid, invalid or unverifiable, each with `file:line`, claim, evidence, severity and `k/N runs` when step 5 ran) plus the one line on checks and reviewer status, and the runs line from section 6 when step 5 ran. The caller writes the report.
 
