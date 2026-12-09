@@ -24,8 +24,8 @@ RUN_CLAIM = re.compile(r"\b(tested|ran)\b", re.IGNORECASE)
 I_SEE = re.compile(r"^\W*(LGTM\W*)?I see\b", re.IGNORECASE)
 BULLET = re.compile(r"\s*[-*] ")
 ANCHOR = re.compile(r"^`[^`\s]+:(\d+)(?:-(\d+))?`(?: \(outside the diff[^)]*\))?$")
-PR_ANCHOR = re.compile(r"^`PR (?:size|history)`(?: \(post as a PR comment\))?$")
-HISTORY_ANCHOR = re.compile(r"^`PR history`")
+PR_ANCHOR = re.compile(r"^`PR (?:size|history|description)`(?: \(post as a PR comment\))?$")
+UNCOUNTED_ANCHOR = re.compile(r"^`PR (?:history|description)`")
 
 
 def is_final(c):
@@ -115,7 +115,7 @@ def check(report):
     add("S8 words", not bad, "; ".join(bad))
 
     ideas = sum(1 for c in comments
-                if c["text"].startswith("💡") and not HISTORY_ANCHOR.match(c["anchor"]))
+                if c["text"].startswith("💡") and not UNCOUNTED_ANCHOR.match(c["anchor"]))
     add("S9 suggestions", ideas <= 2 * max(n_prs, 1), f"{ideas} for {n_prs} PR(s)")
 
     bad = [short(c) for c in comments
