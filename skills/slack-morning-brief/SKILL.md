@@ -12,7 +12,9 @@ Read only in Slack. Two modes:
 
 ## 1. Setup
 
-Ask in one round of questions:
+First check for a Slack connector with message search. If there's none, say in one line that the brief needs one and how to connect it (the connector settings of the app in use), then stop: don't ask the questions or create a task that would fail every morning. If search works but can't reach private channels, say the brief will cover public channels only.
+
+Then ask in one round of questions:
 
 - Name, role and team (used to judge relevance)
 - Time zone and work start time. The brief runs 35 minutes before start, Monday to Friday, unless they say otherwise.
