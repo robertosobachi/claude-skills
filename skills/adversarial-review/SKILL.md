@@ -1,7 +1,7 @@
 ---
 name: adversarial-review
 description: Adversarial pre-ship review of a PR, branch or file against its base. Four fresh-context reviewers try to prove the change wrong, then a fresh judge keeps only the findings the code backs up. Defaults to the current branch, uncommitted work included. Read-only, never edits, commits, pushes or comments. Use when the user runs /adversarial-review [PR, branch or path] [base].
-argument-hint: "[PR number | branch | path] [base branch] [light | deep | runs=N | correctness=N contracts=N behaviour=N tests=N]"
+argument-hint: "[PR number | branch | path] [base branch] [light | deep | runs=N | correctness=N contracts=N behaviour=N tests=N] [since=<commit>]"
 ---
 
 # Adversarial review
@@ -32,6 +32,7 @@ Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
   ```
 - **Branch:** review `<base>...<branch>`.
 - **Path:** review `git diff <base> -- <path>`, working tree included.
+- **Re-review after a fix:** `since=<commit>`, the commit the last review ran on. Review `git diff <commit> <head>` (`git diff <commit>` plus untracked files when the target is the current branch), and give the reviewers the target's full diff as context only. Code unchanged since that commit was already reviewed: flagging it again is what keeps a review-and-fix loop going.
 - **Runs:** how many independent reviewers each angle in step 3 gets. `runs=N` sets all four angles; `correctness=N contracts=N behaviour=N tests=N` sets them one by one, and an angle left out keeps 1. Each value is 0 to 3, and at least one angle must be above 0. 0 skips the angle. `light` means a single pass and `deep` means `runs=3`. With none of these given, the depth comes from the question below. Same prompt, fresh context: separate runs miss different things, so more runs catch more, at one subagent per run.
 
 Collect:
@@ -80,7 +81,7 @@ Spawn one general-purpose subagent per run in one message, each with fresh conte
 Give each one only:
 
 - the scope block
-- the diff and the list of touched files
+- the diff and the list of touched files, plus the full diff as context only on a re-review
 - the raw check output from step 2
 - the stated intent
 - the history of the touched files
@@ -112,6 +113,8 @@ For each finding give:
 - severity: blocker | should fix | nit
 - confidence: high | medium | low
 
+When you find a bug, search the rest of the change for the same mistake and list every place it occurs in that one finding, so the author can fix them in one go.
+
 No finding without evidence. "No findings" is a valid answer; don't pad.
 
 End with a status: complete, partial (what you didn't get to check) or unknown (why you couldn't check). "No findings" only counts as a clean pass when the status is complete.
@@ -129,7 +132,7 @@ For each finding, open the cited file:line and rerun any cited command that's ch
 - invalid: the evidence is missing, wrong, or doesn't support the claim. Recompute any number the claim rests on. If it doesn't hold, the finding is invalid, not valid with a caveat
 - unverifiable: the claim may be true but can't be confirmed from the code or a command here
 
-One line why for each. Decide from the code and the command output yourself. A finding's explanation is not evidence, and neither is several findings agreeing: the reviewers read the same inputs. Merge duplicates and list the ids merged into each verdict. Keep the highest severity the evidence justifies, and downgrade with a reason when it's overstated.
+One line why for each. Decide from the code and the command output yourself. A finding's explanation is not evidence, and neither is several findings agreeing: the reviewers read the same inputs. Merge duplicates and list the ids merged into each verdict. Keep the highest severity the evidence justifies, and downgrade with a reason when it's overstated. Mark a valid finding pre-existing when the problem is in code the diff doesn't change and is already on the base (`git show <base>:<file>`): it's real, but not this change's to fix.
 ```
 
 ## 5. Count the runs
@@ -145,8 +148,9 @@ In chat, in this order:
 1. **Blockers**, then **Should fix**. Each: `file:line`, the claim, the evidence, and `(k/N runs)` when step 5 ran.
 2. **Nits:** up to 5, one line each.
 3. **Unverifiable:** listed separately, one line each with what would confirm it.
-4. One line on the depth used (and the suggestion, when it differed), which checks ran and which couldn't, with the reason, and which reviewers ended partial or unknown, with what they didn't check.
-5. When step 5 ran, one line with the runs per angle, how many valid findings only one run found (a review with one run per angle would likely have missed them) and how many runs found nothing valid.
+4. **Pre-existing:** valid findings the judge marked pre-existing, one line each with `file:line`, listed here instead of above.
+5. One line on the depth used (and the suggestion, when it differed), which checks ran and which couldn't, with the reason, and which reviewers ended partial or unknown, with what they didn't check.
+6. When step 5 ran, one line with the runs per angle, how many valid findings only one run found (a review with one run per angle would likely have missed them) and how many runs found nothing valid.
 
 If nothing valid survives, say so in one line. Don't fix anything. If `refs/review/*` refs were fetched, mention they can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
 
