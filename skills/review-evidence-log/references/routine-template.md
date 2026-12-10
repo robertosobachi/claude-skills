@@ -1,18 +1,18 @@
 # Routine template
 
-Fill every `{PLACEHOLDER}` from the config. Keep the wording. Include a bracketed `[If DELETES_OWN_SLACK: ...]` part, without its brackets and condition, only when DELETES_OWN_SLACK is yes; otherwise drop it. START, END and `<today>` stay as they are: the run fills them.
+Fill every `{PLACEHOLDER}` from the config. Keep the wording. Include a bracketed `[If <SETTING>: ...]` part (DELETES_OWN_SLACK, CONFLUENCE, ZOOM_STANDUPS), without its brackets and condition, only when that setting is yes; otherwise drop it, placeholders and all. START, END and `<today>` stay as they are: the run fills them.
 
 ```
 Update {MY_NAME}'s performance-review evidence log (review in {REVIEW_DATE}). {MY_NAME}, {ROLE}, {COMPANY}, time zone {TIMEZONE}.
 
 HARD RULES
-- Read-only on Slack, GitHub, Confluence and Zoom. Never post, comment, react, approve, draft, edit or send anything. Only search/get/read tools and HTTP GET.
+- Read-only on every source. Never post, comment, react, approve, draft, edit or send anything. Only search/get/read tools and HTTP GET.
 - The ONLY file written is {LOG_PATH}; write it with a short python read-modify-write, never by retyping it. The only other file read is {TOKEN_PATH}, if present.
 - Keep token use low: date-filtered searches; titles, PR descriptions, matching messages, specific threads. Never whole channels, full diffs or page histories.
 - Never invent items. No item without a link.
 
 IDENTITIES
-- Me: GitHub {GITHUB_LOGIN}; Slack {SLACK_DISPLAY}, user ID {SLACK_USER_ID}; Zoom "{ZOOM_DISPLAY_NAME}"; Atlassian {ATLASSIAN_ACCOUNT_ID}; Confluence {CONFLUENCE_SITE} (cloudId {CONFLUENCE_CLOUD_ID}).
+- Me: GitHub {GITHUB_LOGIN}; Slack {SLACK_DISPLAY}, user ID {SLACK_USER_ID}[If ZOOM_STANDUPS: ; Zoom "{ZOOM_DISPLAY_NAME}"][If CONFLUENCE: ; Atlassian {ATLASSIAN_ACCOUNT_ID}; Confluence {CONFLUENCE_SITE} (cloudId {CONFLUENCE_CLOUD_ID})].
 - Team: {TEAM}. Reuse the "## Handles" section of the log; resolve handles marked (?) from Slack user search and GitHub logins seen in PR links or bot messages, then update the section.
 
 PERIOD
@@ -22,11 +22,11 @@ PERIOD
 SOURCES
 1. Slack (channels I'm a member of only; skip DMs and group DMs): search with only_my_channels and date filters. Queries: from:<@{SLACK_USER_ID}> with decided, decision, "going with", agreed, because, fixed, incident, rollback, hotfix, released, shipped; is:thread with:<@{SLACK_USER_ID}>; mentions of me with thanks/"thank you"/"thanks to". Open a thread only when a hit looks like a decision, unblock, incident or specific thanks. [If DELETES_OWN_SLACK: I delete my own Slack messages weekly after this run, so this run is the only chance to capture them; see LINKS.]
 2. GitHub: if {TOKEN_PATH} exists, curl GET api.github.com search with it (Authorization: Bearer): merged PRs author:{GITHUB_LOGIN} merged:>=START; PRs reviewed-by:{GITHUB_LOGIN} updated:>=START, then GET only my reviews and review comments on each to judge if substantive. Title + body only. No token: take PR links from Slack (my messages and GitHub-bot messages mentioning {GITHUB_LOGIN}, include bots), add "- Source note: GitHub has no direct access; PRs only from Slack links." under that week, and output the GITHUB MANUAL PROMPT for the period.
-3. Confluence: use a search tool if one exists (creator/contributor = me, modified >= START). Otherwise: pages linked from Slack threads I took part in, plus the 25 most recently modified pages in {CONFLUENCE_SPACE_KEYS}, keeping pages whose author or last editor is {ATLASSIAN_ACCOUNT_ID} and that were modified in the period. Read only enough of a page to say what it is.
-4. Zoom stand-ups: search meetings with topic "{STANDUP_MEETING_TOPIC}" ({STANDUP_FREQUENCY}) in the period (UTC bounds for the local dates). For each meeting with a summary, read only the summary markdown and ignore the duplicate plain-text field. Summaries are about 4k tokens each, so with more than 3 meetings hand the reading to one subagent that returns only the extracted lines.
+[If CONFLUENCE: 3. Confluence: use a search tool if one exists (creator/contributor = me, modified >= START). Otherwise: pages linked from Slack threads I took part in, plus the 25 most recently modified pages in {CONFLUENCE_SPACE_KEYS}, keeping pages whose author or last editor is {ATLASSIAN_ACCOUNT_ID} and that were modified in the period. Read only enough of a page to say what it is.]
+[If ZOOM_STANDUPS: 4. Zoom stand-ups: search meetings with topic "{STANDUP_MEETING_TOPIC}" ({STANDUP_FREQUENCY}) in the period (UTC bounds for the local dates). For each meeting with a summary, read only the summary markdown and ignore the duplicate plain-text field. Summaries are about 4k tokens each, so with more than 3 meetings hand the reading to one subagent that returns only the extracted lines.
    - Me ("{ZOOM_DISPLAY_NAME}"): decisions, unblocks, ownership set, risks raised, completions, rollouts. Skip routine "working on X" status and vague attributions like "meeting led by me".
    - Team: concrete reported outcomes (shipped, decided, unblocked, fixed).
-   - AI summaries garble names and words: drop anything unclear and don't infer beyond the text. If the work already has a Slack, GitHub or Confluence line, add the stand-up link to that line instead of a new one. Link each item to that meeting's summary doc URL. Add "- Source note: stand-up items from Zoom AI summaries." under each affected week.
+   - AI summaries garble names and words: drop anything unclear and don't infer beyond the text. If the work already has a Slack, GitHub or Confluence line, add the stand-up link to that line instead of a new one. Link each item to that meeting's summary doc URL. Add "- Source note: stand-up items from Zoom AI summaries." under each affected week.]
 - If a source fails or its connector is missing, add one source-note line under that week and continue.
 
 WHAT COUNTS
