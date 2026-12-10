@@ -56,7 +56,7 @@ Skills for [Claude Code](https://code.claude.com/docs/en/skills) that I use day 
 | [`review-tests`](skills/review-tests/SKILL.md) | Reviews your branch's new or changed tests for clear names and assertions that can go red, then edits test files after approval; never commits. | `/review-tests [base branch]` |
 | [`should-this-exist`](skills/should-this-exist/SKILL.md) | Challenges a task, report or automation before you do it and gives one verdict: drop, delegate, defer, shrink or do; waits for your go. | `/should-this-exist [task]` |
 | [`slack-morning-brief`](skills/slack-morning-brief/SKILL.md) | Sets up or runs a weekday brief of decisions, changes and incidents across Slack, channels you're not in included; never posts. | `/slack-morning-brief` |
-| [`standup-brief`](skills/standup-brief/SKILL.md) | Sets up or runs a weekday standup update from your own Slack, GitHub and Jira activity, with a capacity call; never posts. | `/standup-brief` |
+| [`standup-brief`](skills/standup-brief/SKILL.md) | Sets up or runs a weekday standup update from your own Slack, GitHub and issue tracker (Jira, Linear or similar) activity, with a capacity call; never posts. | `/standup-brief` |
 | [`ticket`](skills/ticket/SKILL.md) | Moves a ticket to its next stage: reads the plan's state, git and the PR, runs the skill for that stage and stops at its gate; never commits, pushes or posts. | `/ticket [ticket key or URL]` |
 | [`which-model`](skills/which-model/SKILL.md) | Suggests the model and effort level for a task, or the next step when a result falls short, and prints the `/model` and `/effort` commands. | `/which-model [task, or what went wrong]` |
 | [`which-skill`](skills/which-skill/SKILL.md) | Reads the conversation and git state and suggests the skill to start with, from every skill installed, not just this repo. | `/which-skill [task]` |
@@ -76,7 +76,7 @@ Every skill needs Claude Code, git and bash. These need more:
 | `review-evidence-log` | Slack, Atlassian and Zoom connectors (each optional), a read-only GitHub token or a pasted `gh` prompt, and Cowork scheduled tasks on your machine to run on its own. Cloud routines can't reach the local log |
 | `review-prs` | `git fetch`, `gh` if it works, `review-tests` for the test check, subagents for the adversarial pass. `quick` needs git alone |
 | `slack-morning-brief` | A Slack connector, and scheduled-task tools (Cowork) to run on its own |
-| `standup-brief` | Slack and Atlassian connectors, a GitHub connector or `gh` (each optional), and scheduled-task tools (Cowork) to run on its own |
+| `standup-brief` | Slack and issue tracker connectors, a GitHub connector or `gh` (each optional), and scheduled-task tools (Cowork) to run on its own |
 
 ## Subagents
 

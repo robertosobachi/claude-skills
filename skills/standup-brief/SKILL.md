@@ -1,11 +1,11 @@
 ---
 name: standup-brief
-description: Set up or run a personal weekday standup brief that reads the user's own activity from the previous workday in Slack, GitHub and Jira, and turns it into a paste-ready standup update (yesterday, today, blockers) plus a capacity call on whether they're free to help others. Use when the user asks to set up, change or run their standup brief, daily update, "what did I do yesterday", or invokes /standup-brief. Not for workspace-wide news; that's slack-morning-brief.
+description: Set up or run a personal weekday standup brief that reads the user's own activity from the previous workday in Slack, GitHub and the issue tracker (Jira, Linear or similar), and turns it into a paste-ready standup update (yesterday, today, blockers) plus a capacity call on whether they're free to help others. Use when the user asks to set up, change or run their standup brief, daily update, "what did I do yesterday", or invokes /standup-brief. Not for workspace-wide news; that's slack-morning-brief.
 ---
 
 # Standup brief
 
-Read only in Slack, GitHub and Jira. Two modes:
+Read only in Slack, GitHub and the issue tracker. Two modes:
 
 - **Setup**: first use, or the user asks to set the brief up or change it. Follow section 1.
 - **Run**: the user asks for the brief now. Fill the template in section 2 from what the conversation already knows, ask only for missing fields, then follow it.
@@ -19,14 +19,14 @@ Ask in one round of questions:
 - Slack user ID, and the team channels where people ask for help or reviews
 - Whether to include private channels and DMs in Slack searches (yes or no). A scheduled run can't ask, so record the answer.
 - GitHub username and the orgs or repos to cover
-- Jira site and project keys
+- Issue tracker (Jira, Linear, another with a connector, or none), its site or workspace, and the project or team keys to cover
 - Optional: where the update gets posted (channel name), so the paste-ready block matches its usual style
 
 Then check which sources this environment can actually reach, and tell the user in one line per source:
 
 - Slack: a Slack connector with search
-- Jira: an Atlassian connector with JQL search
-- GitHub: a GitHub connector, or an authenticated `gh` CLI (`gh auth status`). If neither exists, say GitHub will be skipped and the brief will rely on PR links found in Slack and Jira.
+- Issue tracker: a connector for it with issue search (for Jira, an Atlassian connector with JQL). If there's none, say the brief will run without tracker items.
+- GitHub: a GitHub connector, or an authenticated `gh` CLI (`gh auth status`). If neither exists, say GitHub will be skipped and the brief will rely on PR links found in Slack and the tracker.
 
 Then:
 
@@ -44,26 +44,28 @@ The scheduled prompt template. Fill every placeholder; write "none" for empty op
 
 ```
 Standup brief for {{name}}, {{role}} on {{team}}. Time zone {{timezone}}, standup at {{standup_time}}.
-Slack user ID {{slack_user_id}}. GitHub user {{github_user}}, scope {{github_scope}}. Jira site {{jira_site}}, projects {{jira_projects}}.
+Slack user ID {{slack_user_id}}. GitHub user {{github_user}}, scope {{github_scope}}. Issue tracker {{tracker}} at {{tracker_site}}, projects {{tracker_projects}}.
 Help channels: {{help_channels}}. Include Slack private channels and DMs: {{include_private}}.
 
-READ ONLY, HARD RULE: never post, react, comment, edit, transition, assign or draft anything in Slack, GitHub or Jira. Use only search and read tools.
+READ ONLY, HARD RULE: never post, react, comment, edit, transition, assign or draft anything in Slack, GitHub or {{tracker}}. Use only search and read tools.
 
 Lookback: from 00:00 local on the previous workday until now. On Monday that is Friday 00:00, so weekend work is included. Today is a workday by definition; if it is Saturday or Sunday, reply "Weekend, no brief." and stop.
+
+If the tracker is none, skip every tracker step below and group work by PR instead of ticket key.
 
 1. Collect what {{name}} did in the lookback:
    - Slack: messages from {{slack_user_id}}, using the tool's timestamp filters, or `from:<@{{slack_user_id}}> on:<date>` once per day in the lookback. Search public channels; also private channels and DMs only if include_private is yes. Open threads {{name}} replied in to see how they ended.
    - GitHub: PRs authored and updated in the lookback (opened, merged, closed), PRs {{name}} reviewed, and commits pushed. With `gh`: `gh search prs --author={{github_user}} --updated=">=<date>"`, `gh search prs --reviewed-by={{github_user}} --updated=">=<date>"`, `gh search commits --author={{github_user}} --committer-date=">=<date>"`, each scoped with `--owner` or `--repo` from {{github_scope}}.
-   - Jira: `issuekey IN updatedBy(currentUser(), "<start>", "<end>") AND project IN ({{jira_projects}})`, then for each issue note what {{name}} changed: status moves, comments, new issues created.
+   - {{tracker}}: issues in {{tracker_projects}} that {{name}} updated in the lookback, and for each what they changed: status moves, comments, new issues created. In Jira use `issuekey IN updatedBy(currentUser(), "<start>", "<end>") AND project IN ({{tracker_projects}})`; in another tracker use its connector's issue search with the same filters.
 2. Collect what is on {{name}}'s plate today:
-   - Jira: `assignee = currentUser() AND statusCategory != Done AND project IN ({{jira_projects}}) ORDER BY priority DESC, updated DESC`
+   - {{tracker}}: open issues assigned to {{name}} in {{tracker_projects}}, highest priority first. In Jira use `assignee = currentUser() AND statusCategory != Done AND project IN ({{tracker_projects}}) ORDER BY priority DESC, updated DESC`; in another tracker use its connector's issue search with the same filters.
    - GitHub: {{name}}'s open PRs and their state (changes requested, approved and unmerged, failing checks, waiting on review), and open review requests to {{github_user}}.
    - Slack: commitments {{name}} made in the lookback that aren't visibly done, e.g. "I'll check", "I'll confirm", "will follow up", "let me look", and the Today items of their last standup update. Check later messages, PRs and tickets before listing one as open.
 3. Collect who could use help, max 3, only from {{team}} or {{help_channels}}:
    - Teammates' PRs waiting on review for more than one workday
    - Questions in help channels with no answer after 4 hours
-   - Unassigned support or bug tickets in {{jira_projects}} created in the lookback
-4. Merge across sources. One piece of work usually shows up as a Jira ticket, a PR and a Slack thread; group them under the ticket key (PR titles and branches often contain it). Drop noise: emoji-only replies, routine acks, bot messages, drafts.
+   - Unassigned support or bug tickets in {{tracker_projects}} created in the lookback
+4. Merge across sources. One piece of work usually shows up as a tracker ticket, a PR and a Slack thread; group them under the ticket key (PR titles and branches often contain it). Drop noise: emoji-only replies, routine acks, bot messages, drafts.
 5. Decide capacity, and give the reason in one clause:
    - Booked: an in-progress ticket with real work left, a PR with changes requested, or an incident or hotfix in flight.
    - Some room: work is waiting on others (review, QA, deploy) or small follow-ups only.
@@ -87,7 +89,7 @@ For you, not for standup:
 - **Waiting on you:** <review request or question> · link
 - **Could help:** <person, thing, how long it's been waiting> · link
 
-Rules: the paste-ready block is in first person, written like {{name}} would say it at standup, max 4 bullets under Yesterday and 3 under Today. Each bullet names the specific thing and its state (merged, deployed, in review, confirmed fixed), not the activity ("worked on", "looked into"). Today comes from Jira priority, open PRs and open commitments, in that order; don't invent tasks. Omit empty lines in "For you"; if all three are empty, omit the section. "Could help" appears only when capacity is Some room or Free to help. Every item needs a link. No preamble or closing summary. No emojis. Straight apostrophes, no em dashes.
+Rules: the paste-ready block is in first person, written like {{name}} would say it at standup, max 4 bullets under Yesterday and 3 under Today. Each bullet names the specific thing and its state (merged, deployed, in review, confirmed fixed), not the activity ("worked on", "looked into"). Today comes from tracker priority, open PRs and open commitments, in that order; don't invent tasks. Omit empty lines in "For you"; if all three are empty, omit the section. "Could help" appears only when capacity is Some room or Free to help. Every item needs a link. No preamble or closing summary. No emojis. Straight apostrophes, no em dashes.
 
 If a source is unavailable or fails, still produce the brief from the others and add one line at the end: "Missing: <source>". Never invent tickets, PRs, people or links. If all sources fail, reply with one line saying so.
 ```
