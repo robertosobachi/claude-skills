@@ -75,7 +75,7 @@ Run them here, not in the reviewers: four parallel runs collide on build caches,
 
 ## 3. Reviewers
 
-Spawn one general-purpose subagent per run in one message, each with fresh context: 4 with the default runs, one per angle. Use the session's model or lower, and follow any model policy in the user's `CLAUDE.md`. Reviewers make judgment calls: don't move them to the smallest model tier to save cost.
+Spawn one general-purpose subagent per run in one message, each with fresh context: 4 with the default runs, one per angle. Use the session's model or lower, and follow any model policy in the user's `CLAUDE.md`. Reviewers make judgment calls: don't move them to the smallest model tier to save cost. Optional: if the user has another vendor's model available through a CLI or MCP, ask once whether to run one reviewer through it. A different model family doesn't share the session model's blind spots. The diff leaves the session, so ask first, and run it read-only with the same prompt.
 
 Give each one only:
 
@@ -94,7 +94,7 @@ For Light, spawn one reviewer with all four angles instead.
 
 Angles:
 
-1. **Correctness:** logic, edge cases, async and state bugs, error handling. Also a symptom patched instead of its cause: a timer, delay, `requestAnimationFrame`, retry, swallowed error or extra flag added to get around an ordering or state problem, especially when a new comment explains why it's fine.
+1. **Correctness:** logic, edge cases, async and state bugs, error handling, security (unvalidated input, injection, missing permission checks, secrets in code). Also a symptom patched instead of its cause: a timer, delay, `requestAnimationFrame`, retry, swallowed error or extra flag added to get around an ordering or state problem, especially when a new comment explains why it's fine.
 2. **Contracts:** types, the shape of APIs between modules, services or client and server, backwards compatibility for existing callers and stored data.
 3. **Behaviour:** does it do what the stated intent says, user-visible regressions, and a11y and i18n where the diff touches UI.
 4. **Tests:** what the tests don't prove, and the failing case they'd add. Also whether the diff games them: tests removed, skipped, disabled or loosened, long or fixed waits added, or working code edited only to make a test pass.

@@ -45,11 +45,11 @@ Follow the filled routine. For Merge, apply PASTE-BACK MERGE, using ENTRY FORMAT
 
 ## 3. Add item
 
-The user describes something they did that the sources may miss (a pairing session, coaching, a 1:1 outcome).
+The user describes something they did that the sources may miss (a pairing session, coaching, a 1:1 outcome), or dumps several at once, e.g. an end-of-day recap. Split a dump into one item each, with its date.
 
 1. Search for a link to back it: their Slack messages that day (DMs allowed for this one lookup only), Zoom meetings that day, PRs, Confluence.
 2. Write one line in the right week, following ENTRY FORMAT and LINKS, with the same read-modify-write as the routine.
-3. If no link exists, show the line and ask before adding it with "(no link, reported by me)". This is the only exception to the no-link rule.
+3. If no link exists, show the line and ask before adding it with "(no link, reported by me)". This is the only exception to the no-link rule. For a dump, show all unlinked lines together and ask once.
 
 ## Rules
 

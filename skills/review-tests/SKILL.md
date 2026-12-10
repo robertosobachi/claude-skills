@@ -44,6 +44,7 @@ Check each in-scope example against the list below and against the repo's own ru
 6. House patterns (1.6). Before suggesting a helper, matcher or style, grep the sibling specs and count each option's usages, and give the counts.
 7. Removal (2.1, 2.2, 2.5). Before suggesting an example or assertion go, check: does it answer "why does this code exist", or guard a regression nothing else covers? If so, keep it and fix it. Only something that restates a guarantee the framework or another test already gives can go. Say which case applies.
 8. Gaming. Agents take the shortest path to green. Flag each example the diff deletes, skips or disables, each assertion it removes or loosens, each sleep, fixed wait or raised timeout it adds, and each application change whose only effect is to make a changed test pass. Each goes in the questions unless the diff shows the reason.
+9. Generated inputs. For a property-based or randomised test, check three things. The property states the spec, not a restated implementation, for example "the result is in the list and nothing is greater". The generator can reach the code the property is about: a uniform mix of operations stays near the start state, so ask for weighting or a long run. A mutation that returns a fixed or first-N-only answer (item 5) goes red. For code with only example-based tests, a hard-coded return can satisfy every example, so propose a generated input where the function has a clear invariant.
 
 Examples outside the diff with the same problem go in the questions. Never change them.
 

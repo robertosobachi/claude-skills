@@ -16,6 +16,7 @@ Reach a shared understanding of what's being built before anyone plans it. The u
 - If the code, docs or conversation can answer a question, look it up and state the finding with `file:line` instead of asking. Ask only what is the user's to decide or what only they know.
 - Don't write a plan, slice work or start building, even when the next step looks obvious.
 - If the real question is whether the work is worth doing at all, say so in one line and suggest `should-this-exist`.
+- If the change is small and cheap to reverse (a simple bug fix, a few lines, a tweak the user can judge by looking at the result), say so in one line and suggest building it and aligning afterwards. Grill when a wrong guess would be costly to undo. Proceed if the user still wants it.
 - With no repo or file access (Claude Desktop or claude.ai chat), skip the lookups and ask instead.
 - Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
 - Don't edit this skill's files or offer to, while running it. If the skill got something wrong, say what in one line; the user changes it in the skill's source repo.

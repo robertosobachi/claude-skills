@@ -32,7 +32,7 @@ If the diff is empty, say so and ask what to explain. If it's purely mechanical 
 
 - `git log <base>..<head>` with full bodies, the diff from step 1 with `--stat`, then in full.
 - Each touched file in full, and the callers of anything whose behaviour changed. The explainer needs the code around the hunks, not just the hunks.
-- The intent: the conversation, the commit bodies, the PR body, the repo's plan docs (e.g. `docs/plans/`). If the intent isn't anywhere, say so instead of inventing one.
+- The intent: the conversation, the commit bodies, the PR body, the repo's plan docs (e.g. `docs/plans/`), any decision or friction log the agent wrote. Treat an agent's own summary as a claim and check it against the code. If the intent isn't anywhere, say so instead of inventing one.
 
 ## 3. Your turn first
 
@@ -56,8 +56,9 @@ End with "Say when you're ready for the quiz." Don't show any question yet.
 
 ## 5. Quiz
 
-- About five questions, fewer for a small diff. Medium difficulty.
+- About five questions, fewer for a small diff. Medium difficulty. Spend them on the load-bearing parts (core logic, shared code, anything hard to reverse), not on peripheral or throwaway code.
 - Test behaviour, not recall: what happens on an edge case, why an order matters, what breaks if a line is reverted, which callers see a difference, what the change deliberately doesn't handle. Never ask for a name, a file or a line number.
+- Where the diff made a real choice, include one trade-off question: why this way, what it costs, what the alternative would have been. A vague answer counts as partly right at best.
 - Work out each answer from the code, with `file:line`, before asking. Don't show the answers.
 - Ask one question at a time and wait. Give no hints before the answer.
 - After each answer, mark it right, partly right or wrong. Say plainly where the user's model differs from the code and point to the `file:line` that shows it. "I don't know" counts as wrong.

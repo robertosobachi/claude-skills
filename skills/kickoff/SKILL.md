@@ -26,8 +26,9 @@ Turn a requirements page or ticket into an approved plan of small, independently
 - Read the requirements page in full, including inline and footer comments. Comments often hold decisions the body doesn't.
 - Read the epic and every child ticket.
 - If either is missing or unreachable, ask for it, and ask for the child ticket keys if the connector can't list them. No plan until you have both, or the user confirms there's no epic.
-- Summarise the requirements in a short table or list: what changes for whom, what is out of scope, and what the page leaves undecided. To find what's undecided, check the rules against each other: two rules that can't both hold (a conflict) and a case no rule covers (a gap). Each goes into the open-questions table.
+- Summarise the requirements in a short table or list: what changes for whom, what is out of scope, and what the page leaves undecided. To find what's undecided, check the rules against each other: two rules that can't both hold (a conflict), a case no rule covers (a gap) and a term used in two senses or never defined (for example "exactly once" as delivered once or processed once). Each goes into the open-questions table.
 - If the work adds or changes a UI flow with more than two states, add a state table from the user's point of view: each state the user can see (for example empty, loading, error, partial, success), the events that move between them, and which the requirements leave undecided. A plain table, not a diagram. Each undecided state goes into the open-questions table.
+- For each requirement, note how the finished feature will be shown to work (a test, a manual check, a query). A requirement with no way to check it goes into the open-questions table.
 
 ### 2. Read or create the review document
 
@@ -53,10 +54,10 @@ Each PR must be reviewable on its own:
 
 - One concern and a small diff. Prove that existing behaviour is unchanged with existing tests, rather than adding new ones for it.
 - For a migration off an old pattern, ban it with a check and list today's violations file by file as the check's ignore list. Slice the PRs to shrink that list, and plan them through to an empty list: a half-migrated codebase is worse than not starting.
-- Behind a feature flag where one applies, and safe to merge and deploy alone.
+- Behind a feature flag where one applies, and safe to merge and deploy alone. Plan the flag's removal as the plan's last PR, with a named owner: remove it from the code first, then from the flag platform once that code is in production.
 - An independent branch off the main branch by default. Stack only when a PR truly needs another's code, and say why.
 - A name that might still change gets one constant, plus, if the repo has feature flags, a flag that stays off in production until the name is final.
-- Order PRs by deploy safety (for example a column before the code that reads it), and state each PR's deploy prerequisites.
+- Order PRs by deploy safety (for example a column before the code that reads it), and state each PR's deploy prerequisites. Within that order, make each PR checkable by hand on its own (for example a stub endpoint with fake data, then the screen, then the real data) rather than a layer that can only be tested once later PRs land.
 - Mark which PRs can be built at the same time. Two PRs collide when both change the same function, when one changes the signature of a function the other calls, or when both touch a sequence-numbered file (migrations, schema versions), a shared registry (routes, translation files, feature-flag lists, module or DI registration), a lockfile or a generated file. PRs that collide can't be built in parallel; say which goes first. The exception is a clash that is only a sequence number between independent changes: build them in parallel and renumber at merge (the later merge takes the next free number), and say so in both PRs.
 - Cap how many of this plan's PRs are open for review at once: the team's limit, or two if there is none. Too many open PRs swamp review bots and CI. A PR past the cap stays unopened at `reviewed` until another merges.
 

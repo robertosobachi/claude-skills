@@ -27,6 +27,7 @@ The directive Setup writes. Audit and Check apply these rules.
 3. **Every interactive element is keyboard-operable.** It's reachable with Tab in a logical order, it works with the keys its native counterpart uses and its focus is visible. No `tabindex` above 0. A dialog moves focus in when it opens and returns it when it closes.
 4. **Native platform features over custom JavaScript.** Use `details` and `summary` for disclosure and accordions, `dialog` with `showModal()` for modals, and the `popover` attribute for non-modal overlays such as menus and toggletips. A popover is non-modal, so don't use one where the rest of the page must be blocked. For newer features and their browser support, use Chrome's Modern Web Guidance skill if it's installed (https://developer.chrome.com/docs/modern-web-guidance/get-started). If it isn't, say in one line that it would help, and carry on.
 5. **Fix it in the shared component.** Where a design system or component library exists, fix the component, not each call site.
+6. **Motion respects the user's setting.** Animations and transitions are removed or reduced under `prefers-reduced-motion`.
 
 ## Mode
 
@@ -44,7 +45,7 @@ The directive Setup writes. Audit and Check apply these rules.
 
 1. **Scope:** the UI source the user names, or the whole app. List the folders covered.
 2. **Run the checks the repo already has** (lint with accessibility rules, axe in tests) and report the raw output. If there are none, say so.
-3. **Read the code for the rules.** Search for click handlers on non-interactive elements, positive `tabindex`, `outline: none` with no replacement focus style, images without `alt`, inputs without a label, every `role=` and `aria-` use, and modals, accordions, menus and tooltips built in JavaScript. Confirm each finding against the code and cite `file:line`.
+3. **Read the code for the rules.** Search for click handlers on non-interactive elements, positive `tabindex`, `outline: none` with no replacement focus style, animations or transitions with no `prefers-reduced-motion` guard, images without `alt`, inputs without a label, every `role=` and `aria-` use, and modals, accordions, menus and tooltips built in JavaScript. Confirm each finding against the code and cite `file:line`.
 4. **Group by where the fix lands:** shared components first, each with the number of call sites its fix reaches, then one-off pages. With no design system, name the repeated pattern that should become one component. Don't build the library.
 5. **Report, then stop.** One table per group: Rule | `file:line` | Problem | Fix, ordered by how many call sites each fix reaches. End with what still needs a person to test.
 6. **After approval,** fix only what was approved. Run lint and the tests that cover the changed files, then hand over `git diff --stat`. Then stop.
