@@ -1,8 +1,8 @@
 ---
 name: commit-title
-description: Write a gitmoji commit title for the current work, or one title per separate piece of work, and rate the push risk of each.
+description: Write a commit title in the repo's style or gitmoji (asked once per repo) for the current work, or one title per separate piece of work, and rate the push risk of each.
 disable-model-invocation: true
-allowed-tools: Bash(git diff *) Bash(git status *) Bash(${CLAUDE_SKILL_DIR}/copy.sh *)
+allowed-tools: Bash(git diff *) Bash(git status *) Bash(git log *) Bash(git config --local --default unset --get commit-title.style) Bash(git config --local commit-title.style *) Bash(${CLAUDE_SKILL_DIR}/copy.sh *)
 ---
 
 ## Working tree
@@ -17,6 +17,14 @@ allowed-tools: Bash(git diff *) Bash(git status *) Bash(${CLAUDE_SKILL_DIR}/copy
 
 !`git diff --stat`
 
+### Commit style
+
+!`git config --local --default unset --get commit-title.style`
+
+### Recent titles
+
+!`git log --branches --format=%s -n 20`
+
 ## Your task
 
 Write a commit title for the current work. Describe the first of these that exists:
@@ -28,7 +36,14 @@ Write a commit title for the current work. Describe the first of these that exis
 
 Only the file stats are above. For a file whose current changes you already made or read in this conversation, and that hasn't changed since, use what you know. Read only the rest: `git diff --staged`, or `git diff -- <paths>` for the files in a piece, and untracked files directly. If unsure whether a file changed since, read it.
 
-Format: if the repo's `CLAUDE.md` sets a commit title format, follow it. Otherwise `:<gitmoji>: <Subject>`:
+Title format, in this order:
+
+1. If the repo's `CLAUDE.md` sets a commit title format, follow it.
+2. If the commit style above is `repo`, match the shape of the recent titles above: prefix (gitmoji, `type(scope):`, a ticket key or none), case, full stop and typical length. If they show no consistent shape, use the gitmoji format and say so in one line.
+3. If it is `gitmoji`, use the gitmoji format.
+4. If it is `unset`: when there are no recent titles or they already use gitmoji, use the gitmoji format without asking. Otherwise ask once, quoting two recent titles, whether to follow the repo's style or the gitmoji format. Store the answer with `git config --local commit-title.style repo` or `git config --local commit-title.style gitmoji`, then carry on. If there's no answer or the write fails, follow the repo's style this time and say so.
+
+The gitmoji format is `:<gitmoji>: <Subject>`:
 
 - `<gitmoji>`: one alias from gitmoji.dev that fits the change, e.g. `:sparkles:`, `:bug:`, `:recycle:`, `:memo:`, `:tada:`.
 - `<Subject>`: imperative mood, capitalised, no full stop, technically specific.
