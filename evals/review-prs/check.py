@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Script checks S1-S15 from checklist.md on one saved review-prs report.
+"""Script checks S1-S18 from checklist.md on one saved review-prs report.
 
 Usage: check.py <report.md>
 Prints one line per check and exits 1 if any check fails.
@@ -7,9 +7,8 @@ Prints one line per check and exits 1 if any check fails.
 import re
 import sys
 
-LGTM = "LGTM 👍🏻"
-COMMENT_EMOJI = ("🔴", "❓", "💡", LGTM, "⚠", "❌")
-FINAL_EMOJI = (LGTM, "⚠", "❌")
+COMMENT_EMOJI = ("🔴", "❓", "💡")
+FINAL_LABEL = re.compile(r"final comment", re.IGNORECASE)
 VERDICTS = ("✅ OK to merge", "⚠️ Merge after fix", "❌ Not yet")
 BANNED = (
     "delve", "robust", "seamless", "crucial", "comprehensive", "leverage",
@@ -19,7 +18,10 @@ BANNED = (
 PRONOUNS = re.compile(r"\b(we|you|let's)\b", re.IGNORECASE)
 MAX_WORDS = 25
 MAX_CODE_SPANS = 1
-CHECKED = "What I checked:"
+CHECKED = "Evidence behind the note:"
+NOTE_LABEL = re.compile(r"reviewer note", re.IGNORECASE)
+NOTE_MAX_WORDS = 80
+EVIDENCE_LINE = re.compile(r"^\s*[-*] [^:]+: (OK|Concern|Not checked)\b")
 RUN_CLAIM = re.compile(r"\b(tested|ran)\b", re.IGNORECASE)
 I_SEE = re.compile(r"^\W*(LGTM\W*)?I see\b", re.IGNORECASE)
 BULLET = re.compile(r"\s*[-*] ")
@@ -29,10 +31,25 @@ UNCOUNTED_ANCHOR = re.compile(r"^`PR (?:history|description)`")
 
 
 def is_final(c):
-    """Loose on purpose: a near-miss opener ("✅ LGTM", "LGTM 👍") still counts as
-    the final comment here, so only S2 and S6 fail for it, not S5, S10 and S11 too."""
+    """A final comment sits under a `Final comment #<n>` line. Older reports had no
+    label, so an LGTM, ⚠ or ❌ opener still counts as final."""
+    if FINAL_LABEL.search(c["anchor"]):
+        return True
     text = c["text"].lstrip("✅ ").lstrip()
     return text.startswith("LGTM") or text.startswith(("⚠", "❌"))
+
+
+def reviewer_notes(report):
+    """Return the text of each fenced block whose last non-blank line above
+    mentions "Reviewer note"."""
+    report = re.sub(r"<!--.*?-->", "", report, flags=re.DOTALL)
+    notes, last = [], ""
+    for m in re.finditer(r"```[^\n]*\n(.*?)```", report, flags=re.DOTALL):
+        before = report[:m.start()].rstrip().splitlines()
+        last = before[-1].strip() if before else ""
+        if NOTE_LABEL.search(last):
+            notes.append(m.group(1).strip())
+    return notes
 
 
 def strip_code(text):
@@ -86,7 +103,10 @@ def check(report):
 
     add("S1 verdict", n_prs >= 1, f"{n_prs} verdict line(s)")
 
-    bad = [short(c) for c in comments if not c["text"].startswith(COMMENT_EMOJI)]
+    bad = [short(c) for c in comments
+           if not is_final(c) and not c["text"].startswith(COMMENT_EMOJI)]
+    bad += [short(c) for c in comments
+            if is_final(c) and c["text"].startswith(COMMENT_EMOJI)]
     add("S2 emoji", not bad, "; ".join(bad))
 
     bad = [short(c) for c in comments if not c["has_why"]]
@@ -100,7 +120,7 @@ def check(report):
     add("S5 final comment", n_prs >= 1 and finals >= n_prs, f"{finals} for {n_prs} PR(s)")
 
     bad = [short(c) for c in comments
-           if "LGTM" in c["text"] and not c["text"].startswith(LGTM)]
+           if "LGTM" in c["text"] and not (is_final(c) and c["text"].startswith("LGTM"))]
     add("S6 LGTM", not bad, "; ".join(bad))
 
     bad = [short(c) for c in comments if "—" in strip_code(c["text"])]
@@ -128,7 +148,7 @@ def check(report):
            if any(BULLET.match(l) or CHECKED in l for l in c["lines"])]
     blocks = sum(1 for l in outside if CHECKED in l)
     if blocks < len(finals):
-        bad.append(f"{blocks} `{CHECKED}` block(s) outside quotes for {len(finals)} final comment(s)")
+        bad.append(f"{blocks} `{CHECKED}` block(s) for {len(finals)} final comment(s)")
     add("S11 checked block", bool(finals) and not bad, "; ".join(bad))
 
     bad = [short(c) for c in finals
@@ -150,6 +170,45 @@ def check(report):
         if not m or (m.group(2) and int(m.group(1)) >= int(m.group(2))):
             bad.append(f"{c['anchor'][:40] or 'none'}: {short(c)}")
     add("S15 anchor", not bad, "; ".join(bad))
+
+    approvals = [c for c in finals if not c["text"].startswith(("⚠", "❌"))]
+    openers = [" ".join(c["text"].lower().split()[:3]) for c in approvals]
+    dupes = sorted({o for o in openers if openers.count(o) > 1})
+    add("S16 opener varies", not dupes, "; ".join(dupes))
+
+    notes = reviewer_notes(report)
+    bad = []
+    if len(notes) < n_prs:
+        bad.append(f"{len(notes)} note(s) for {n_prs} PR(s)")
+    for note in notes:
+        words = len(note.split())
+        sentences = len(re.findall(r"[.!?](?=\s|$)", note))
+        if words >= NOTE_MAX_WORDS:
+            bad.append(f"{words}w: {note[:40]}")
+        if not 3 <= sentences <= 5:
+            bad.append(f"{sentences} sentences: {note[:40]}")
+        if any(re.match(r"\s*([-*] |#)", l) for l in note.splitlines()):
+            bad.append(f"list or header: {note[:40]}")
+        if "—" in note:
+            bad.append(f"em dash: {note[:40]}")
+    thumbs = sum(1 for n in notes if n.startswith("👍"))
+    oks = sum(1 for l in outside if "✅ OK to merge" in l)
+    if thumbs > oks:
+        bad.append(f"{thumbs} 👍 note(s) for {oks} ✅ verdict(s)")
+    add("S17 reviewer note", not bad, "; ".join(bad))
+
+    bad, in_block = [], False
+    for l in outside:
+        if CHECKED in l:
+            in_block = True
+            continue
+        if in_block:
+            if re.match(r"\s*[-*] ", l):
+                if not EVIDENCE_LINE.match(l):
+                    bad.append(l.strip()[:50])
+            elif l.strip():
+                in_block = False
+    add("S18 evidence", blocks > 0 and not bad, "; ".join(bad) or f"{blocks} block(s)")
 
     return results
 

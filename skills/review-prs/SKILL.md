@@ -1,6 +1,6 @@
 ---
 name: review-prs
-description: Light, unblocking review of one or more GitHub PRs, stacked ones included, or of a local branch with "quick [head] [base]". Gives a merge verdict, an approval trade-off and short, emoji-led, paste-ready comments anchored to the lines they belong on, applying the repo's own CLAUDE.md, AGENTS.md and review conventions. Can add an adversarial-review pass. Never posts anything. Use when the user pastes PR URLs (or a local head ref and base) and says "review these PRs", "review PR [url]", or runs /review-prs.
+description: Light, unblocking review of one or more GitHub PRs, stacked ones included, or of a local branch with "quick [head] [base]". Gives a merge verdict, an approval trade-off and short, emoji-led, paste-ready comments anchored to the lines they belong on, a short closing comment and a denser reviewer note saying what the PR does and why it's safe, with the evidence behind it, applying the repo's own CLAUDE.md, AGENTS.md and review conventions. Can add an adversarial-review pass. Never posts anything. Use when the user pastes PR URLs (or a local head ref and base) and says "review these PRs", "review PR [url]", or runs /review-prs.
 argument-hint: "[PR URLs | quick <head> <base>]"
 ---
 
@@ -14,7 +14,7 @@ If the user gives a local head ref and base instead of PR URLs (`/review-prs qui
 
 Find the default branch with `git symbolic-ref --short refs/remotes/origin/HEAD` (`<default>` below).
 
-`gh` gives each PR's base, title, body, comments and CI status, never its code. Try `gh pr view <n> --json number,title,body,baseRefName,isDraft` once. If `gh auth status` fails, or a call returns 404 for a repo you know exists, treat `gh` as unavailable. The code always comes from a fetch, whether `gh` worked or not. Run it once yourself; if it fails, ask the user to run it in their own terminal (fill in the default branch and PR numbers) and wait:
+`gh` gives each PR's base, title, body, comments and CI status, never its code. Try `gh pr view <n> --json number,title,body,baseRefName,headRefName,isDraft` once. If `gh auth status` fails, or a call returns 404 for a repo you know exists, treat `gh` as unavailable. The code always comes from a fetch, whether `gh` worked or not. Run it once yourself; if it fails, ask the user to run it in their own terminal (fill in the default branch and PR numbers) and wait:
 
 ```
 git fetch origin <default> pull/<n>/head:refs/review/<n> [pull/<m>/head:refs/review/<m> ...]
@@ -101,6 +101,11 @@ Unless the answer is None, run it after your own review in section 4, so your re
   - If the PR description, or the author in a comment read under "Previous comments", explains why it can't be split, accept that reason and treat it as not blocking.
 - Check across the stack: a later PR relying on something missing earlier, or an earlier PR that stays broken until a later one lands. For PRs in the set that don't stack, check whether they disagree in intent even though each merges and passes alone (one moves invoice totals to cents while another changes the report that reads them). When the PRs make up one piece of work, add one `Set:` line under the verdicts: whether the set can go in as a whole, and any ✅ PR that's wasted if a blocked one never lands. It doesn't change any PR's own verdict.
 - **Other open PRs.** When `gh` worked, run the same intent check against open PRs outside the set. List them with `gh pr list --state open --limit 100 --json number,title,files` and take only those that change a file a reviewed PR changes. Fetch each as in section 1 and read only the shared files. Sharing a file isn't a finding. Raise a real clash, one PR undoing or breaking what the other relies on, as a ❓ naming the other PR, with both lines in its `Why:` note. It doesn't count towards the 2 suggestions. Skip it in `quick` mode.
+- **Reviewer note checks.** These feed the reviewer note in section 8, one evidence line each. Most reuse checks above. Mark each OK, Concern or Not checked as you go, and only mark OK what you actually checked.
+  - **Intent.** The PR description check above covers title, body and whether the diff does what they say, anything in the diff they don't describe included. If the title or body links a ticket (Jira, Linear or similar) and a connector for that tracker is available, read it and compare it with the diff too. Otherwise the ticket is Not checked.
+  - **Context.** The base from section 2. Child PRs: with `gh`, list the open PRs based on this one with `gh pr list --base <headRefName> --json number,title`. When one PR in the stack or set is easier to follow after another, say which to read first. Classify the change as moved or ported, refactor, behaviour change, new code, or a mix, from the diff, not the title. Unrelated changes mixed in come from "Size".
+  - **Correctness.** For moved or ported code (another file, module or language), compare the removed logic with the added logic branch by branch: conditions, early returns, defaults, order of calls. "Mostly moved" is where small behaviour changes slip through. Any difference is a candidate issue under the rules above, never a silent OK. For new behaviour, follow the failure paths and the empty, missing and repeated inputs. For tests, list the new or changed ones, which branches of the logic they cover and which they don't. CI comes from "Previous comments and CI".
+  - In `quick` mode or without `gh`, the description, ticket, child PRs and CI are Not checked.
 
 ## 5. Report (in chat)
 
@@ -124,14 +129,15 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
 
 3. **`Why:` notes.** For the user only. Every comment gets one, the final comment included. In one or two plain sentences, say what you found, how you checked it (callers grepped, implementation read, compared with the other platform) and what happens if it's ignored. When the comment rests on a repo rule, name the file it came from. This is where the technical detail and evidence go, so the comment itself can stay short. Write it so the user could defend the comment if the author pushes back.
 4. Suggestions alone never move a PR off ✅.
-5. **Checked.** At most 4 short bullets, for the user, on what was checked, the limits (no CI status or existing comments without `gh`, nothing built locally), and which standards files were read, or that there were none. Say whether the test rules were applied, or why not (no test files changed, `review-tests` not installed). Say whether the review history was checked, or why not (no earlier reviews, no `gh`, `quick` mode), and name any rewrite that didn't get a `PR history` comment. Say whether the PR description was checked, or why not (no `gh`, `quick` mode). Say how many other open PRs shared files with the set, or why they weren't checked. When a search found nothing (no other callers, no other readers of a changed field), say none were found in the places searched and name them, here and in any `Why:` note, never that none exist. Checks specific to one PR go in its `What I checked:` block under the final comment (section 7), not here.
+5. **Checked.** At most 4 short bullets, for the user, on what was checked, the limits (no CI status or existing comments without `gh`, nothing built locally), and which standards files were read, or that there were none. Say whether the test rules were applied, or why not (no test files changed, `review-tests` not installed). Say whether the review history was checked, or why not (no earlier reviews, no `gh`, `quick` mode), and name any rewrite that didn't get a `PR history` comment. Say whether the PR description was checked, or why not (no `gh`, `quick` mode). Say how many other open PRs shared files with the set, or why they weren't checked. When a search found nothing (no other callers, no other readers of a changed field), say none were found in the places searched and name them, here and in any `Why:` note, never that none exist. Checks specific to one PR go in its evidence block under the reviewer note (section 8), not here.
 6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), the runs per angle, how many findings were kept and dropped, and which checks ran. When an angle ran more than once, add how many kept findings only one run found.
 7. **Cleanup.** One line: mention that `refs/review/*` can be removed with `git for-each-ref --format="%(refname)" refs/review | xargs -n1 git update-ref -d`.
-8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked. The comment is quoted, and its `Why:` note and `What I checked:` block sit under it, outside the quote, so the user can copy the comment by itself.
+8. **Final comment.** Close the report with the final comment for each PR (section 7). It's always included, not only when asked. The comment is quoted, under a `Final comment #<n>` line, and its `Why:` note sits under it, outside the quote, so the user can copy the comment by itself.
+9. **Reviewer notes.** After everything else, a separate block under its own `## Reviewer notes` heading, so it reads as a second message: the reviewer note and its evidence for each PR (section 8). Always included.
 
 ### Writing comments
 
-Applies to every comment, the final one included, except where section 7 says otherwise: the final comment opens with `LGTM 👍🏻` on ✅, is written in the first person and gives a reviewer's judgment, not a description of the PR.
+Applies to every comment, the final one included, except where section 7 says otherwise: the final comment opens with a varied approval phrase on ✅, can be written in the first person and says in plain words what the PR does and that it can go in. The reviewer note has its own shape, in section 8.
 
 - Start with one emoji, then the text:
   - 🔴 must fix before merge (a real bug, crash, data loss, broken build)
@@ -139,7 +145,7 @@ Applies to every comment, the final one included, except where section 7 says ot
   - 💡 suggestion, non-blocking, fine to skip or do later
 - Say why, not what. The author can see the code, so don't describe what it does or restate the diff. Say what happens to a user or the next developer if it stays as it is, then the fix in a few words.
 - Don't explain how it goes wrong inside the code (call chains, render cycles, internals). That goes in the `Why:` note.
-- One sentence by default, two at most, about 20 words. If it needs more, the rest belongs in the note. The final comment has its own shape, in section 7.
+- One sentence by default, two at most, about 20 words. If it needs more, the rest belongs in the `Why:` note. The final comment and the reviewer note have their own shapes, in sections 7 and 8.
 - Someone who hasn't opened the file should understand the first sentence.
 - At most one name in backticks, and none when the line the comment sits on already shows the thing.
 - Write it the way a colleague would type it in half a minute. Contractions are fine. No semicolons, brackets or `label: detail` structure inside a comment.
@@ -164,7 +170,7 @@ Better:
 >
 > Why: the effect has no cleanup, so an older request can resolve last and overwrite the newer results. An ignore flag or `AbortController` in the cleanup fixes it.
 
-**Style pass.** Check every comment, the final one included, before handing it over and fix failures in place, without mentioning them:
+**Style pass.** Check every comment, the final one and the reviewer note included, before handing it over and fix failures in place, without mentioning them:
 
 - No em dashes outside code, commands and paths. Use a comma, full stop, colon or brackets.
 - No "it's not X, it's Y" or "less X, more Y" contrasts. Say the point directly.
@@ -172,13 +178,13 @@ Better:
 - Plain words over tell-words: delve, robust, seamless, crucial, comprehensive, leverage (say "use"), ensure (say "make sure", or cut it).
 - Don't force groups of three. At most one hedge per sentence, and none on a claim you've verified.
 - Leave quoted text, code and identifiers as they are.
-- The one opener allowed is `LGTM 👍🏻`, at the start of a ✅ final comment.
+- The only openers allowed are the approval phrase at the start of a ✅ final comment and 👍🏻 at the start of a ✅ reviewer note.
 - No technical jargon: regression, edge case, race condition, idempotent, side effect, refactor. Say what happens instead.
 - No reviewer stock phrases: "Nit:", "Consider", "Note that", "Worth noting". Say the point.
 - At most one name in backticks, no semicolons, no brackets.
-- No sentence that only describes what the code does, the final comment included.
-- No "we", "you", "let's" or "could we", except in a ❓ that confirms product behaviour and in the final comment, which is written in the first person but never opens with "I see" or "I see you".
-- Every comment starts with its emoji (`LGTM 👍🏻` for a ✅ final comment) and has a `Why:` note under it.
+- No sentence that only describes what the code does. The exceptions are the final comment's plain summary of what the PR does and the reviewer note's first sentence, both about behaviour, never code.
+- No "we", "you", "let's" or "could we", except in a ❓ that confirms product behaviour, the final comment and the reviewer note, which are written in the first person but never open with "I see" or "I see you".
+- Every comment starts with its emoji (an approval phrase for a ✅ final comment) and has a `Why:` note under it. The reviewer note has an evidence block instead.
 
 ## 6. Approval trade-off (per PR, in the report)
 
@@ -192,36 +198,68 @@ Keep it to three lines per PR, each a short phrase rather than a full sentence, 
 
 ## 7. Final comment (always)
 
-One paste-ready comment per PR, whatever the verdict, at the end of the section 5 report. It reads like a colleague who reviewed the PR and is saying whether it can go in. First person is fine ("I read", "I checked"), but never open with "I see" or "I see you".
+One short paste-ready comment per PR, whatever the verdict, at the end of the section 5 report, under a `Final comment #<n>` line. It's the simple one: it says what was decided, in words someone outside the team would follow. The reviewer note in section 8 carries the detail. First person is fine, but never open with "I see" or "I see you".
 
-- ✅ OK to merge: start with `LGTM 👍🏻`, then one or two short sentences with the judgment a reviewer would make: no blockers, clear, small, easy to roll back, does what the description says. It can also name one thing checked for this PR that came out fine, or one thing it does that is expected and fine. Pick the one that matters most for this PR, never a list.
-- ⚠️ Merge after fix or ❌ Not yet: start with the verdict emoji, no LGTM. One plain sentence on what has to change before it can merge, pointing to the inline comments. Same tone, no list.
+- ✅ OK to merge: start with an approval phrase, then one plain sentence on what the PR does for a user or the next developer and that it's fine to merge. Phrases: "Looks good to me", "LGTM", "LGTM 👍🏻", "No blockers", "Good to go", "All good here", or a similar one. A thumbs up is always the light one, 👍🏻, never 👍. Pick a different one for each PR in the run and don't default to the first on the list.
+- ⚠️ Merge after fix or ❌ Not yet: start with the verdict emoji, no approval phrase. One plain sentence on what has to change before it can merge, pointing to the inline comments. Same tone, no list.
 - When size blocks the PR in section 4, the sentence on what has to change says to split it along the chunks in the `PR size` comment.
-- Don't restate the diff. No package versions, file names, function names, paths or other technical detail unless the comment makes no sense without it.
+- Non-technical. Describe what changes for someone using the app or working on it, never the code: no package versions, file names, function names, paths or other technical detail.
 - Only claim a check that was actually done, in words that say how: read, compared, searched. Never "tested" or "ran" unless a passing CI check did it, and then say so.
 - Plain, natural English, no filler, no AI attribution. About 20 words at most.
 - Anything it says about the change must match the diff. A new property on an existing event isn't a "new event". When the user's wording and the diff disagree, follow the diff and flag the difference outside the comment.
-- LGTM is the expected opening, so vary only what comes after it. Don't reuse the same wording or sentence pattern across PRs.
-- Only praise something that matters to a reader. Don't call out things with no visible effect (for example "now read-only") unless you can say why it helps in a few words.
-- Its `Why:` note says in a line why you gave that verdict. Under it, outside the quote, a `What I checked:` block for the user: 2-4 bullets of a few words each, specific to this diff (the callers of a renamed function, that both platforms show the same text, the paths a new script reads), in the same words that say how. General limits and standards files stay under "Checked" in section 5.
+- Don't reuse the same wording or sentence pattern across PRs.
+- Its `Why:` note says in a line why you gave that verdict. The checks behind it go in the reviewer note's evidence block, not here.
 - Run the style pass from "Writing comments" on it.
 
-Example, a copy change:
+Examples, a copy change, a dependency bump and a small bug fix:
 
-> LGTM 👍🏻 Nothing blocking. I compared the two apps and they now show the same text.
+Final comment #412
+> Looks good to me. Both apps now show the same wording on the sign-up screen, fine to merge.
 
 Why: no blockers, CI green, both platforms read the same keys.
 
-What I checked:
-- Compared the iOS and Android strings, they match
-- Searched for leftover hard-coded copy, none in the screens touched
+- `No blockers. This moves the app to the newer version of the charts library, nothing visible changes. Good to go.`
+- `LGTM 👍🏻 The basket total no longer jumps when an item is removed. Fine to merge.`
 
-Other shapes, for a dependency bump and a small bug fix:
+## 8. Reviewer note (always)
 
-- `LGTM 👍🏻 I went through the changelog and nothing in it touches what this app uses. Fine to go in.`
-- `LGTM 👍🏻 Does what the description says, and the fix stays inside the one screen it's about.`
+The denser one. A second paste-ready comment per PR, in the `## Reviewer notes` block at the very end of the report. It tells the author what the reviewer understood the PR to do, and tells the user what they're accepting when they approve. Write it after the review, from the section 4 checks.
 
-## 8. Summary (when asked)
+Four parts, in this order, each on its own line:
+
+1. **What the PR is meant to do.** The behaviour in plain terms, never a list of files.
+2. **What I reviewed and how.** The context that helped: a stacked or related PR read first, what kind of change it is (moved or ported, refactor, behaviour change, new code, a mix).
+3. **Why it's okay.** The evidence: same logic as before, new tests cover the main paths, CI passing. Only what the checks marked OK.
+4. **A short closing line**, a few words.
+
+- 3 to 5 plain sentences, under 80 words. No headers, no bullets, no list.
+- First person, casual, direct, as the user would type it. Start with 👍🏻 only when the verdict is ✅.
+- Straight apostrophes, no em dashes, no filler such as "great work overall" or "this PR looks solid".
+- If "why it's okay" can't be backed by the checks, don't write an approving note: no 👍🏻, and part 3 says what's missing or has to change, pointing to the inline comments.
+- Never write a claim that wasn't verified. A check that wasn't done goes under Not checked in the evidence, never in the note.
+- Put the note in a fenced code block, under a `Reviewer note #<n>` line, so it pastes as is.
+- Under it, `Evidence behind the note:` with one bullet per check from "Reviewer note checks" in section 4: `- <check>: OK | Concern | Not checked, <how, a few words>`. Checks: Intent, Ticket, Context, Unrelated changes, Logic, Tests, CI. Say how in the same words as elsewhere: read, compared, searched.
+- Run the style pass from "Writing comments" on it.
+
+Example, a stacked port to Swift, for tone:
+
+Reviewer note #418
+```
+👍🏻 This part decides when to lock the screen after the app comes back from the background.
+It was easier to review after I went through the entering background PR. It's mostly just moved to Swift, and there are new tests as well.
+Good job!
+```
+
+Evidence behind the note:
+- Intent: OK, the diff matches the title and description
+- Ticket: Not checked, no tracker connector
+- Context: OK, read #417 first, this PR is stacked on it, moved code plus new tests
+- Unrelated changes: OK, none in the diff
+- Logic: OK, compared the old and new code branch by branch, same conditions and order
+- Tests: Concern, cover locking and staying unlocked, not a lock delay of zero
+- CI: OK, all checks passing
+
+## 9. Summary (when asked)
 
 One line on what the set of PRs does overall, then one bullet per PR: what changed and where (module, platform or service), and whether it's a refactor, a behaviour change, or tests. Short enough to answer "what was in those PRs?" in a meeting.
 
