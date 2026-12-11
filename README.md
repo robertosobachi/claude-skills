@@ -53,6 +53,7 @@ Skills for [Claude Code](https://code.claude.com/docs/en/skills) that I use day 
 | [`review-conventions`](skills/review-conventions/SKILL.md) | Creates, folds comments into or checks a repo's review conventions doc in a git-ignored folder, one rule and checklist line per comment; never commits or posts. | `/review-conventions [create\|fold\|check]` |
 | [`review-evidence-log`](skills/review-evidence-log/SKILL.md) | Collects evidence of your work and teammates' from Slack and GitHub, plus Confluence and Zoom if connected, into one local log, weekly and unattended; read only on every source. | `/review-evidence-log`, or "update my review log" |
 | [`review-prs`](skills/review-prs/SKILL.md) | Light, unblocking review of GitHub PRs or a local branch, with a merge verdict and paste-ready comments anchored to their line ranges; can add an adversarial pass; never posts. | `/review-prs [PR URLs]` or `/review-prs quick <head> <base>` |
+| [`review-skills`](skills/review-skills/SKILL.md) | Fresh reviewers try to prove your skills break for other users, read like a chatbot or can be followed two ways, and a judge keeps only findings the text backs; edits the reviewed skills only after approval, never commits. | `/review-skills [skill names, paths or all] [light or deep]` |
 | [`review-tests`](skills/review-tests/SKILL.md) | Reviews your branch's new or changed tests for clear names and assertions that can go red, then edits test files after approval; never commits. | `/review-tests [base branch]` |
 | [`should-this-exist`](skills/should-this-exist/SKILL.md) | Challenges a task, report or automation before you do it and gives one verdict: drop, delegate, defer, shrink or do; waits for your go. | `/should-this-exist [task]` |
 | [`slack-morning-brief`](skills/slack-morning-brief/SKILL.md) | Sets up or runs a weekday brief of decisions, changes and incidents across Slack, channels you're not in included; never posts. | `/slack-morning-brief` |
@@ -75,6 +76,7 @@ Every skill needs Claude Code, git and bash. These need more:
 | `pr-description` | `gh` if it works, otherwise git alone, listing the `gh` commands it skipped |
 | `review-evidence-log` | Slack, Atlassian and Zoom connectors (each optional), a read-only GitHub token or a pasted `gh` prompt, and Cowork scheduled tasks on your machine to run on its own. Cloud routines can't reach the local log |
 | `review-prs` | `git fetch`, `gh` if it works, `review-tests` for the test check, subagents for the adversarial pass. `quick` needs git alone |
+| `review-skills` | Subagents, 2 to 10 per review by depth: light (one reviewer and a judge), standard (three reviewers and a judge) or deep (three runs per angle) |
 | `slack-morning-brief` | A Slack connector, and scheduled-task tools (Cowork) to run on its own |
 | `standup-brief` | Slack and issue tracker connectors, a GitHub connector or `gh` (each optional), and scheduled-task tools (Cowork) to run on its own |
 
@@ -82,7 +84,7 @@ Every skill needs Claude Code, git and bash. These need more:
 
 - `./install.sh --with-agents` links [`agents/Explore.md`](agents/Explore.md), which overrides the built-in Explore subagent to run on `haiku`. The choice is saved in this clone's git config; `./install.sh --without-agents` removes the links.
 - `haiku` is Haiku 5.5 only on the Anthropic API with Claude Code 2.1.293+; on Bedrock, Google Cloud or Foundry it's Haiku 4.5.
-- `adversarial-review`, `next-pr` and `review-prs` don't pin a model. Their subagents run on the session's model, or lower if your own `CLAUDE.md` sets a model policy.
+- `adversarial-review`, `next-pr`, `review-prs` and `review-skills` don't pin a model. Their subagents run on the session's model, or lower if your own `CLAUDE.md` sets a model policy.
 - Don't set `CLAUDE_CODE_SUBAGENT_MODEL`: it moves every subagent without a `model:` to that model, the reviewers and the judge included. Put a policy in your `CLAUDE.md` instead.
 
 ## Claude Desktop and claude.ai
