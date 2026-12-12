@@ -96,8 +96,8 @@ For Light, spawn one reviewer with all four angles instead.
 Angles:
 
 1. **Correctness:** logic, edge cases, async and state bugs, error handling, security (unvalidated input, injection, missing permission checks, secrets in code). Also a symptom patched instead of its cause: a timer, delay, `requestAnimationFrame`, retry, swallowed error or extra flag added to get around an ordering or state problem, especially when a new comment explains why it's fine.
-2. **Contracts:** types, the shape of APIs between modules, services or client and server, backwards compatibility for existing callers and stored data.
-3. **Behaviour:** does it do what the stated intent says, user-visible regressions, and a11y and i18n where the diff touches UI.
+2. **Contracts:** types, the shape of APIs between modules, services or client and server, backwards compatibility for existing callers and stored data. Also new code that does what existing code already does: a second cache, client or helper where the existing one could take the case.
+3. **Behaviour:** does it do what the stated intent says, user-visible regressions, and a11y and i18n where the diff touches UI. Whether each new or changed error message tells the user what to do next. And the size: count production and test lines separately, and treat a production change far bigger than the intent needs as a red flag and look closer at the extra code.
 4. **Tests:** what the tests don't prove, and the failing case they'd add. Also whether the diff games them: tests removed, skipped, disabled or loosened, long or fixed waits added, or working code edited only to make a test pass.
 
 Instruction for each:
@@ -110,6 +110,7 @@ The stated intent is the author's claim, not evidence. Where it says the change 
 For each finding give:
 - claim: one sentence
 - evidence: file:line, or the command and its output
+- reach: the user action, request or public call that gets to it, traced through the call sites, or "none found"
 - severity: blocker | should fix | nit
 - confidence: high | medium | low
 
@@ -132,7 +133,7 @@ For each finding, open the cited file:line and rerun any cited command that's ch
 - invalid: the evidence is missing, wrong, or doesn't support the claim. Recompute any number the claim rests on. If it doesn't hold, the finding is invalid, not valid with a caveat
 - unverifiable: the claim may be true but can't be confirmed from the code or a command here
 
-One line why for each. Decide from the code and the command output yourself. A finding's explanation is not evidence, and neither is several findings agreeing: the reviewers read the same inputs. Merge duplicates and list the ids merged into each verdict. Keep the highest severity the evidence justifies, and downgrade with a reason when it's overstated. Mark a valid finding pre-existing when the problem is in code the diff doesn't change and is already on the base (`git show <base>:<file>`): it's real, but not this change's to fix.
+One line why for each. Decide from the code and the command output yourself. A finding's explanation is not evidence, and neither is several findings agreeing: the reviewers read the same inputs. Merge duplicates and list the ids merged into each verdict. Keep the highest severity the evidence justifies, and downgrade with a reason when it's overstated. A finding whose reach is "none found" or doesn't trace is at most a nit: no user can hit it. Mark a valid finding pre-existing when the problem is in code the diff doesn't change and is already on the base (`git show <base>:<file>`): it's real, but not this change's to fix.
 ```
 
 ## 5. Count the runs

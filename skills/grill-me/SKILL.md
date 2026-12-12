@@ -1,7 +1,7 @@
 ---
 name: grill-me
 description: Interview the user one question at a time about a feature, design doc, refactor or decision before any plan or spec exists. Each question comes with a recommended answer and its trade-off, walking the design tree and settling decisions in dependency order until both sides share the same picture. Ends with the settled decisions, open questions and assumptions. Never edits code, commits or posts. Use when the user says "grill me", "interview me about this", "poke holes in this before I plan it", or runs /grill-me [topic].
-argument-hint: "[topic, doc or plan]"
+argument-hint: "[topic, doc or plan] [list]"
 ---
 
 # Grill me
@@ -11,7 +11,7 @@ Reach a shared understanding of what's being built before anyone plans it. The u
 ## Ground rules
 
 - Read-only. Never edit code, stage, commit, push or post anywhere.
-- One question per message. Never batch questions, even independent ones. The one exception is the defaults list in step 1, which goes as a single question.
+- One question per message. Never batch questions, even independent ones. The exceptions are the defaults list in step 1, which goes as a single question, and list mode in step 2.
 - The user decides. An answer is *decided* when they give their own answer or a reason, or pick something other than your recommendation. It is *accepted* when they agree with a bare "yes", "your call" or "fine". Both are settled, but keep track of which is which: an accepted answer can be fatigue rather than a decision. A recommendation they never answered is an assumption, and so is anything you inferred from their wording rather than heard them decide: say so when you rely on it, so they can correct it.
 - If the code, docs or conversation can answer a question, look it up and state the finding with `file:line` instead of asking. Ask only what is the user's to decide or what only they know.
 - Don't write a plan, slice work or start building, even when the next step looks obvious.
@@ -42,8 +42,9 @@ Reach a shared understanding of what's being built before anyone plans it. The u
 - When a rule could be read more than one way, write out each reading as concrete behaviour before asking. If they all behave the same, don't ask. If they differ, ask, with the readings as the options.
 - For code, cover which modules change and how their interfaces change, not only the behaviour.
 - End each message with `Settled: <n> (<k> accepted). Open: <m>. Defaults: <d>.`
-- After three accepted answers in a row, say so and offer two ways on: stop now, or move the open branches to Assumptions. Say it once per run of accepts, not every message. Don't keep asking without saying so.
+- After three accepted answers in a row, say so and offer two ways on: stop now, or move the open branches to Assumptions. Say it once per run of accepts, not every message. Don't keep asking without saying so. Skip this in list mode, where accepting most items is expected.
 - Don't stop at a set number. A real design can take dozens of questions. Stop when no branch is open, or when the user says stop.
+- **List mode**, when the argument says `list` or the user asks for it: use it when they're likely to take most recommendations, so reading one question at a time is the cost. Send the open decisions as one numbered list, most-depended-on first, each phrased as the decision you'd make (`3. Keep drafts in local storage.`), with the rationale and lettered alternatives (`3A`, `3B`) indented under it so the user can skip them. They reply tersely: `3B` accepts 1 and 2, swaps 3 for alternative B and leaves 4 onward unread. Start the next message with your reading of the reply in one line, then send the next list: the unread items, revised where the answer changed them, plus any new branches. `stop` goes to step 3, with items never answered under Assumptions.
 
 ## 3. Write it down
 
