@@ -18,7 +18,7 @@ Then ask in one round of questions:
 
 - Name, role and team (used to judge relevance)
 - Time zone and work start time. The brief runs 35 minutes before start, Monday to Friday, unless they say otherwise.
-- Watch terms: partners, products and projects to always search for, e.g. partner, client or vendor names
+- Watch terms: partners, products and projects to always search for, e.g. partner, client or vendor names. Add a reason for each if they have one, e.g. "Acme (our launch depends on their API)"
 - Optional: channels to always include or always skip
 - Optional: career goal, used to flag rare growth opportunities, e.g. "aiming for a lead role". If skipped, use "<role> aiming for broader scope".
 
@@ -48,7 +48,7 @@ Lookback: Tuesday to Friday, from 18:00 local the previous day. Monday, from 18:
    - Decisions: decided, decision, go/no-go, no-go, going with, agreed, approved, reverted, rolled back
    - Changes: postponed, delayed, moved to, rescheduled, cancelled, deprioritized, deprioritised, descoped, deadline, launch, release, freeze
    - Risk: incident, outage, blocked, blocker, hotfix, rollback
-   - Watch terms: {{watch_terms}}, plus partner or product names that come up in results
+   - Watch terms: {{watch_terms}}, plus partner or product names that come up in results. Where a term has a reason in brackets, use it to judge whether an item matters and how severe it is
    - Role scope: terms relevant to {{role}} and {{team}}
    Always include: {{include_channels}}. Always skip: {{skip_channels}}.
 2. Open promising threads to confirm what was decided and whether it is final. Then check {{name}}'s own channels for anything the searches missed.

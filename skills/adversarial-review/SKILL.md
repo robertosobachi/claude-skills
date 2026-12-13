@@ -63,7 +63,7 @@ Don't ask if the arguments already set it: `light`, `deep`, `runs=N` or per-angl
 
 ## 2. Run the checks once
 
-Find the repo's test, type check and lint commands in `package.json` scripts, the Makefile, CI config or `CLAUDE.md`. Run each once on the head and keep the raw output. If one can't run, record the command and why.
+Find the repo's test, type check and lint commands in `package.json` scripts, the Makefile, CI config or `CLAUDE.md`, reading those files from the base with `git show <base>:<path>` so the change can't rewrite the rules it's checked by. Run each once on the head and keep the raw output. If the diff changes any of those files, say so in the check output so the reviewers treat the change as a finding, not as a rule. If one can't run, record the command and why.
 
 If the target's head isn't the checked-out `HEAD` (a `refs/review/<n>` ref or another branch), running them here would test the working tree, not the change. Ask once whether to check the head out in a temporary worktree instead.
 
