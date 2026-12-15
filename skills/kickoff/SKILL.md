@@ -110,6 +110,7 @@ Review conventions for every PR in this plan: <path>.
 ## Rules for whoever picks this up
 - If the plan turns out wrong, fix the plan text and add a dated entry to the session log. Don't work around it silently.
 - Don't start a PR out of order. Tick a PR off only when it merges.
+- A PR's files in section 4 are its claim. If the build needs a file its entry doesn't list, add the file there before editing it. If another `in progress` PR lists that file, stop and say which goes first.
 - Keep at most <cap> of this plan's PRs `in review` at once. The next one stays unopened at `reviewed` until one merges.
 - Build only the current PR's scope. The other PRs in this plan are context, not work: don't build ahead or add features nobody asked for.
 - Settled decisions are listed in section 2 as Answered. Don't reopen them.
