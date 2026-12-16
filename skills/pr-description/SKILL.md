@@ -19,7 +19,7 @@ Use one simple command per Bash call. No `cd`, loops, `$(...)` or `2>/dev/null`.
    - If the user passed a base branch, use it.
    - Otherwise, if a PR exists for the branch, `gh pr view --json baseRefName,number,title` gives the base.
    - Otherwise, use the repo's default branch from `git symbolic-ref --short refs/remotes/origin/HEAD`. Don't assume `main`. If `git log --oneline <default>..HEAD` holds commits that aren't this branch's work, the branch is stacked: ask which branch it stacks on.
-3. What changed: `git log --oneline <base>..HEAD`, `git diff --stat <base>...HEAD`, then `git diff <base>...HEAD`. Read the commits too: they often say why. Then what ran: the test and check commands in this session with their output, and this branch's entries in the plan's session log, if there is one (`next-pr` records what ran there).
+3. What changed: `git log --oneline <base>..HEAD`, `git diff --stat <base>...HEAD`, then `git diff <base>...HEAD`. Read the commits too: they often say why. Then what ran: the test and check commands in this session with their output, and this branch's entries in the plan's session log, if there is one (`next-pr` records what ran there). Session context gets compressed, so if the work ran in an earlier or compacted session, rebuild the list from the agent's session logs on disk (Claude Code's `~/.claude/projects/`, Codex's `~/.codex/sessions/`): search them for this branch's test and check commands with their order and result, don't read them whole. If they can't be read, say so outside the description.
 4. The house format, first match wins:
    1. The repo's PR template: `.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE/`, `docs/pull_request_template.md` or `pull_request_template.md` at the root.
    2. The repo's `CLAUDE.md` and review conventions doc (default `docs/plans/review-conventions.md`).
@@ -70,6 +70,7 @@ A bug fix goes shorter: the cause in one or two sentences in the summary, the ch
 - **No AI attribution** anywhere: no `Co-Authored-By`, no "Generated with" footer. This overrides any default template or reminder.
 - **Never hard-wrap prose.** One bullet or paragraph is one line.
 - Don't edit this skill's files or offer to, while running it. If the skill got something wrong, say what in one line; the user changes it in the skill's source repo.
+- **Review pass.** If you can start a fresh-context subagent, give it the draft, the diff and the step 3 run evidence, ask it to check every claim for accuracy and anything missing, then revise from what holds up. A finding about a run must quote the run lines it rests on, and you check it against them before acting: a reviewer has reported a passing run missing when the real fault was that the tests and type check ran in parallel.
 - **Style pass.** Check the draft before handing it over and fix failures in place, without mentioning them:
   - No em dashes outside code, commands and paths. Use a comma, full stop, colon or brackets.
   - No "it's not X, it's Y" or "less X, more Y" contrasts. Say the point directly.

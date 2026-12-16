@@ -49,7 +49,7 @@ First match wins:
 | Current PR is `reviewed` | `explain-the-diff` | The quiz verdict |
 | Current PR is `in review` with unresolved comments or changes requested | `answer-review <PR url>` | Replies and changes, for the user's approval |
 | Current PR is `in review` with nothing to answer | None. Say it's waiting on reviewers. If a `planned` PR is parallel with every PR in progress and the plan's open-PR cap isn't reached, name it with `/next-pr <n>` | |
-| Every PR is `merged` | None. Say the ticket is done | |
+| Every PR is `merged` | None. If the plan or ticket names a failure to fix (a failing test, an error), check once that it has stopped on the base branch and say what you saw. Still failing: say so, and that the user decides whether to reopen. Otherwise say the ticket is done | |
 
 **Review stage**, on a `handed over` diff, in this order:
 
