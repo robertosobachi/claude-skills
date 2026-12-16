@@ -127,7 +127,13 @@ Keep it short enough to read at a glance: about one screen per PR, not counting 
    - When the lines are outside the PR's diff (a caller the PR doesn't touch), add `(outside the diff, post as a PR comment)` after the anchor. GitHub only takes inline comments on lines in the diff.
    - A blocking size comment from section 4 is anchored `` `PR size` (post as a PR comment) ``, a review history comment `` `PR history` (post as a PR comment) ``, a description comment `` `PR description` (post as a PR comment) ``.
 
-3. **`Why:` notes.** For the user only. Every comment gets one, the final comment included. In one or two plain sentences, say what you found, how you checked it (callers grepped, implementation read, compared with the other platform) and what happens if it's ignored. When the comment rests on a repo rule, name the file it came from. This is where the technical detail and evidence go, so the comment itself can stay short. Write it so the user could defend the comment if the author pushes back.
+3. **`Why:` notes.** For the user only. Every comment gets one, the final comment included. In a few plain sentences, say what you found, how you checked it (callers grepped, implementation read, compared with the other platform) and what happens if it's ignored. When the comment rests on a repo rule, name the file it came from. This is where the technical detail and evidence go, so the comment itself can stay short. Write it so the user could defend the comment if the author pushes back. For an inline comment, also answer what the author is likely to ask:
+   - What each named thing is: the class or file, what the user sees on it, and when it counts as open or active (still in memory, on the navigation stack, or actually visible).
+   - When it happens: the exact trigger and input kind.
+   - Why it happens, and how often.
+   - For a code-read 💡 or ❓, the possible fix, held back from the comment.
+
+   End it with a `Reply if asked:` line, one or two sentences the user can post if the author asks why. The final comment's `Why:` note stays one line, as section 7 says.
 4. Suggestions alone never move a PR off ✅.
 5. **Checked.** At most 4 short bullets, for the user, on what was checked, the limits (no CI status or existing comments without `gh`, nothing built locally), and which standards files were read, or that there were none. Say whether the test rules were applied, or why not (no test files changed, `review-tests` not installed). Say whether the review history was checked, or why not (no earlier reviews, no `gh`, `quick` mode), and name any rewrite that didn't get a `PR history` comment. Say whether the PR description was checked, or why not (no `gh`, `quick` mode). Say how many other open PRs shared files with the set, or why they weren't checked. When a search found nothing (no other callers, no other readers of a changed field), say none were found in the places searched and name them, here and in any `Why:` note, never that none exist. Checks specific to one PR go in its evidence block under the reviewer note (section 8), not here.
 6. **Adversarial pass.** If section 3 ran, one bullet per PR: the pass ran or was skipped (and why), the runs per angle, how many findings were kept and dropped, and which checks ran. When an angle ran more than once, add how many kept findings only one run found.
@@ -143,8 +149,12 @@ Applies to every comment, the final one included, except where section 7 says ot
   - 🔴 must fix before merge (a real bug, crash, data loss, broken build)
   - ❓ question, when something couldn't be verified
   - 💡 suggestion, non-blocking, fine to skip or do later
-- Say why, not what. The author can see the code, so don't describe what it does or restate the diff. Say what happens to a user or the next developer if it stays as it is, then the fix in a few words.
-- Don't explain how it goes wrong inside the code (call chains, render cycles, internals). That goes in the `Why:` note.
+- Say why, not what. The author can see the code, so don't describe what it does or restate the diff. Say what happens to a user or the next developer if it stays as it is, then the fix in a few words, except in a code-read 💡 or ❓ (below).
+- Name the trigger: what the user does and the exact kind of input (deep link, universal link, push tap, cold start), never "a link comes in". When only some kinds are affected, check which in the code and name those.
+- Don't walk through the internals (call chains, render cycles). When the symptom alone would make the author ask why, add one short clause of cause in plain words ("as that screen's router tries them first"). The rest goes in the `Why:` note.
+- Seen or read. A 💡 or ❓ about something seen happening (a CI check, a test that exercises it, a run) states it plainly. One that comes only from reading the code opens with "From reading the code" (adding "it looks like" when the words allow) and ends by asking the author to confirm ("Is that right?"). The user posts under their own name, so the comment claims only what they can stand behind. A 🔴 needs a traced bug, as section 4 says, and stays a plain statement with its fix.
+- Ask before fixing. A code-read 💡 or ❓ proposes no fix, because a fix assumes the author agrees it's a problem. Put the possible fix in the `Why:` note so the user has it ready.
+- If these rules push a comment past about 25 words, move detail to the `Why:` note. Cut the cause clause and the "From reading the code" framing last.
 - One sentence by default, two at most, about 20 words. If it needs more, the rest belongs in the `Why:` note. The final comment and the reviewer note have their own shapes, in sections 7 and 8.
 - Someone who hasn't opened the file should understand the first sentence.
 - At most one name in backticks, and none when the line the comment sits on already shows the thing.
@@ -170,13 +180,25 @@ Better:
 >
 > Why: the effect has no cleanup, so an older request can resolve last and overwrite the newer results. An ignore flag or `AbortController` in the cleanup fixes it.
 
+A misleading log found only by reading the code. Vague trigger, no cause, too sure and a fix the author hasn't agreed to:
+
+> 💡 While the linking screen is open, a link that opens fine still logs "Not routing" first. Logging the miss once in `LinkRouter` would avoid that.
+
+Better:
+
+> 💡 From reading the code, deep links on the linking screen log _Not routing_ before opening, as its router tries them first. Is that right?
+>
+> Why: the linking screen is `LinkGuideScreen`, the guide shown before an account is connected. While it's on the navigation stack, visible or not, it registers a second URL router that's tried before the main one. So every deep link opened in that time logs _Not routing_ from that router, then _Routing URL to …_ from the main one, and still opens. Only the log misleads. If the author agrees, logging the miss once in `LinkRouter` would fix it.
+> Reply if asked: It's only the log, the link still opens. The guide screen's router gets the first try and logs the miss before the main router handles it.
+
 **Style pass.** Check every comment, the final one and the reviewer note included, before handing it over and fix failures in place, without mentioning them:
 
 - No em dashes outside code, commands and paths. Use a comma, full stop, colon or brackets.
 - No "it's not X, it's Y" or "less X, more Y" contrasts. Say the point directly.
 - No opener ("Good catch", "Great question") and no closing recap.
 - Plain words over tell-words: delve, robust, seamless, crucial, comprehensive, leverage (say "use"), ensure (say "make sure", or cut it).
-- Don't force groups of three. At most one hedge per sentence, and none on a claim you've verified.
+- Don't force groups of three. At most one hedge per sentence. A claim seen happening (CI, a test, a run) takes none. A claim only read in the code takes the "From reading the code" framing and the confirm question, and no other hedge.
+- Every "it", "they", "this" and "that" points at the noun meant. When the nearest earlier noun is something else ("even when they work" right after "the guest", meaning the links), name the noun instead.
 - Leave quoted text, code and identifiers as they are.
 - The only openers allowed are the approval phrase at the start of a ✅ final comment and 👍🏻 at the start of a ✅ reviewer note.
 - No technical jargon: regression, edge case, race condition, idempotent, side effect, refactor. Say what happens instead.
