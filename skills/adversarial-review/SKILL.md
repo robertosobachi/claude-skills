@@ -14,7 +14,7 @@ This block applies to you and to every subagent. Paste it into each subagent pro
 
 ```
 - Read-only. Don't edit files, commit, push or comment on GitHub.
-- Review only the diff and the code it directly touches.
+- Review only the diff, the code it directly touches and any other open PR's diff you are given.
 - Allowed commands: read-only git, search, the test suite, the type checker and the linter. Nothing else that changes state.
 ```
 
@@ -39,8 +39,9 @@ Collect:
 
 - The diff, in the form above for the target.
 - The touched files: the same diff with `--name-only`, plus any untracked files.
-- The stated intent: the PR title and body, or the ticket text if the user gave one. If there's neither, say so to reviewer 3 instead of inventing one.
+- The stated intent: the PR title and body, or the ticket text if the user gave one. If the body links a ticket or thread and a read-only tool can fetch it, read it too and add its text. If there's neither, say so to reviewer 3 instead of inventing one.
 - The history of the touched files: `git log --oneline --since=1.year <base> -- <touched files>`, for earlier reverts, fixes and decisions in the same area.
+- Other open PRs on the same files, when `gh` works: `gh pr list --state open --json number,files`, then `gh pr diff <n>` for each that overlaps. Skip this if `gh` is unavailable or none overlap.
 
 ### Depth (ask first)
 
@@ -85,6 +86,7 @@ Give each one only:
 - the raw check output from step 2
 - the stated intent
 - the history of the touched files
+- the diffs of overlapping open PRs, for the Contracts angle only
 - its angle, below
 
 Don't pass on your own reading of the change. No summary, no hints about where you think the problems are.
@@ -96,8 +98,8 @@ For Light, spawn one reviewer with all four angles instead.
 Angles:
 
 1. **Correctness:** logic, edge cases, async and state bugs, error handling, security (unvalidated input, injection, missing permission checks, secrets in code). Also a symptom patched instead of its cause: a timer, delay, `requestAnimationFrame`, retry, swallowed error or extra flag added to get around an ordering or state problem, especially when a new comment explains why it's fine.
-2. **Contracts:** types, the shape of APIs between modules, services or client and server, backwards compatibility for existing callers and stored data. Also new code that does what existing code already does: a second cache, client or helper where the existing one could take the case.
-3. **Behaviour:** does it do what the stated intent says, user-visible regressions, and a11y and i18n where the diff touches UI. Whether each new or changed error message tells the user what to do next. And the size: count production and test lines separately, and treat a production change far bigger than the intent needs as a red flag and look closer at the extra code.
+2. **Contracts:** types, the shape of APIs between modules, services or client and server, backwards compatibility for existing callers and stored data, and whether an overlapping open PR breaks this change, or this change breaks it, once both merge. Also new code that does what existing code already does: a second cache, client or helper where the existing one could take the case.
+3. **Behaviour:** does it do what the stated intent says, and all of it (a clean change can still leave out part of the ticket), user-visible regressions, and a11y and i18n where the diff touches UI. Whether each new or changed error message tells the user what to do next. And the size: count production and test lines separately, and treat a production change far bigger than the intent needs as a red flag and look closer at the extra code.
 4. **Tests:** what the tests don't prove, and the failing case they'd add. Also whether the diff games them: tests removed, skipped, disabled or loosened, long or fixed waits added, or working code edited only to make a test pass.
 
 Instruction for each:

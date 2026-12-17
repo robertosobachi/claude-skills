@@ -50,7 +50,7 @@ This PR:
 
 ### Blast radius
 
-- <Is it safe: behind a flag that's off, guests see no change, admin only, ...>
+- <Is it safe: behind a flag that's off, guests see no change, admin only, ... If the change touches an invariant the repo's CLAUDE.md or review conventions state (prices shown are what checkout charges, say), add a table under this bullet: one row per surface touched (endpoint, field, the value now, holds the invariant: yes, no or n/a), each row read from the code.>
 - <How it was checked: the commands that ran and their result, or a screenshot or video a reviewer can open. If the agent session that did and checked the work has a link a reviewer can open, add it too, so they see the conversation and tool calls, not only the result. Never invent one.>
 - <Decisions the diff doesn't show, from the plan's session log and this session: what was settled, what was changed after a review finding and what's left for the reviewer to settle, so they can skim, settle or reopen each. Leave out if there are none.>
 - <What happens if it's wrong, and to whom.>
